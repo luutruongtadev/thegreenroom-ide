@@ -159,7 +159,9 @@ export function activate(): () => void {
       icon: "toolwindow-terminal",
       anchor: "bottom",
       order: 10,
-      component: lazyComponent(() => loadTerminalRuntime().then((rt) => rt.TerminalView), { prefetch: true }),
+      // Not prefetched: xterm loads when the terminal is first shown, or when live PTYs need it
+      // (`loadForLiveTerminals`), not in every window that never opens one.
+      component: lazyComponent(() => loadTerminalRuntime().then((rt) => rt.TerminalView)),
       headerContent: lazyComponent(() => loadTerminalRuntime().then((rt) => rt.TerminalTabs)),
       plainTitle: true,
       headerMenu: [
