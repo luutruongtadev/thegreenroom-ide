@@ -13,6 +13,7 @@ import type { RunConfigTypeContribution, RunConfigTypeField } from "@/workbench/
 import { formatArgs, parseArgs } from "./configs";
 import { commandName } from "./commandName";
 import { isGradleTestTask } from "./gradleModuleTests";
+import { springProfileChoices } from "./springProfiles";
 import { updatePolicyDefaults, updatePolicyFields } from "./updatePolicies";
 
 /** Whether this window's commands run on Windows: the remote server's OS in a remote window, else the desktop's. */
@@ -42,6 +43,7 @@ const profilesField = (hint: string, visible?: RunConfigTypeField["visible"]): R
   mono: true,
   placeholder: "e.g. dev,local",
   hint,
+  listChoices: springProfileChoices,
   ...(visible ? { visible } : {}),
 });
 

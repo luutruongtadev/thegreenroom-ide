@@ -70,6 +70,15 @@ export function runExecutors(map = useRunExecutors.getState().executors): RunExe
 // features and edited by features/run. A type is declarative: its form fields
 // write `RunConfig.params`, and `commandLine` turns them into what is launched.
 
+/**
+ * What a list field offers: `values` to toggle in its comma-separated text and the `files` they come
+ * from, to open (`value` is the one a file configures; null for one that applies to every value).
+ */
+export type RunConfigListChoices = (config: RunConfig) => Promise<{
+  values: readonly string[];
+  files: ReadonlyArray<{ path: string; value: string | null }>;
+}>;
+
 export interface RunConfigTypeField {
   /** Key in `RunConfig.params`. */
   key: string;
@@ -107,6 +116,8 @@ export interface RunConfigTypeField {
   hint?: string;
   /** A text field holding a path: a button next to it picks a file or a directory (absolute path). */
   browse?: "file" | "directory" | ((params: Readonly<Record<string, string>>) => "file" | "directory");
+  /** A text field holding a comma-separated list: a button next to it lists values to toggle and files to open. */
+  listChoices?: RunConfigListChoices;
 }
 
 export interface RunConfigFormProps {
