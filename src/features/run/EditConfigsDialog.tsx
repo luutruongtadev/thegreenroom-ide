@@ -15,6 +15,7 @@ import { call, commands, isTauri, type RunConfig, type RunImportSource } from "@
 import { letterOf } from "@/platform/keymap";
 import { Button, Dialog, Icon, IconButton, Input, SplitGroup, SplitHandle, SplitPanel, T, Toast } from "@/ui";
 import {
+  editorService,
   notifications,
   useRunConfigTypes,
   runConfigTypes,
@@ -393,6 +394,11 @@ function EditConfigsDialog() {
     } finally {
       setSaving(false);
     }
+  };
+
+  /** A file the form offers (a Spring profile's configuration): apply, close and open it in the editor. */
+  const openFile = async (path: string) => {
+    if (await save(true)) await editorService().openFile(path, { focus: true });
   };
 
   /** The dialog's Run / Debug: apply, close and launch the selected configuration. */
@@ -819,6 +825,7 @@ function EditConfigsDialog() {
                   modifyRequest={modifyRequest}
                   onChange={replace}
                   onFormErrors={(errs) => setFormErrors(current.id, errs)}
+                  onOpenFile={(path) => void openFile(path)}
                 />
               ) : selection?.type === "folder" ? (
                 <FolderName

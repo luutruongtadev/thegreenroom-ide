@@ -7429,5 +7429,7 @@
   "Disabled for this project (enabled globally)": "Disabled for this project (enabled globally)",
   "This project": "This project",
   "Disabled for project": "Disabled for project",
-  "Markdown preview could not be loaded.": "Markdown preview could not be loaded."
+  "Markdown preview could not be loaded.": "Markdown preview could not be loaded.",
+  "Choose {label}": "Choose {label}",
+  "No profiles found": "No profiles found"
 }

@@ -33,7 +33,7 @@ import {
   type MenuItem,
   type SelectOption,
 } from "@/ui";
-import type { RunConfigTypeContribution } from "@/workbench/contributions";
+import { editorService, type RunConfigListChoices, type RunConfigTypeContribution } from "@/workbench/contributions";
 import { ComposePortWarning } from "./ComposePortWarning";
 import { BeforeLaunchTasks } from "./BeforeLaunchTasks";
 import { ExpandableTextarea } from "./ExpandableTextarea";
@@ -50,6 +50,7 @@ import {
   type ConfigErrors,
 } from "./configs";
 import { gradleContainsModule } from "./gradleRun";
+import { parseProfiles, toggleProfile } from "./springProfiles";
 import { EnvDialog } from "./EnvDialog";
 import { PluginArgsInput } from "./PluginArgsInput";
 import { pluginOwnedConfig } from "./pluginArgsCompletion";
@@ -245,6 +246,8 @@ export interface ConfigFormProps {
   onFormErrors?: (errors: ConfigErrors) => void;
   /** Bumped by ⌥M to open the Modify options menu. */
   modifyRequest: number;
+  /** Opens a file a field offers (a Spring profile's configuration); without it the editor opens it behind the form. */
+  onOpenFile?: (path: string) => void;
 }
 
 /**
@@ -356,6 +359,7 @@ export function ConfigForm({
   onChange,
   onFormErrors,
   modifyRequest,
+  onOpenFile,
 }: ConfigFormProps) {
   const openByDefault = useWorkflowSettings((s) => s.run.showOnStart);
   const runTargets = useRunTargets();
@@ -625,8 +629,10 @@ export function ConfigForm({
                     field={f}
                     value={params[f.key] ?? ""}
                     params={params}
+                    config={config}
                     all={all}
                     invalid={!!errors[f.key]}
+                    onOpenFile={onOpenFile}
                     onChange={(v) =>
                       f.set ? onChange(withParams(config, f.set(v, params), type)) : setParam(f.key, v)
                     }
@@ -879,16 +885,20 @@ function TypeField({
   field,
   value,
   params,
+  config,
   all,
   invalid,
   onChange,
+  onOpenFile,
 }: {
   field: RunConfigTypeContribution["fields"][number];
   value: string;
   params: Readonly<Record<string, string>>;
+  config: RunConfig;
   all: readonly RunConfig[];
   invalid: boolean;
   onChange: (value: string) => void;
+  onOpenFile?: (path: string) => void;
 }) {
   const root = useProject((s) => s.project?.root ?? null);
   const listId = `run-field-${field.key}`;
@@ -948,7 +958,19 @@ function TypeField({
   const browse = typeof field.browse === "function" ? field.browse(params) : field.browse;
   return (
     <>
-      {browse ? (
+      {field.listChoices ? (
+        <div className={styles.inputWithButton}>
+          {input}
+          <ListChoicesButton
+            label={field.label}
+            value={value}
+            choices={field.listChoices}
+            config={{ ...config, params: { ...params } }}
+            onChange={onChange}
+            onOpenFile={onOpenFile ?? ((path) => void editorService().openFile(path, { focus: true }))}
+          />
+        </div>
+      ) : browse ? (
         <div className={styles.inputWithButton}>
           {input}
           <BrowseButton
@@ -968,6 +990,106 @@ function TypeField({
           ))}
         </datalist>
       )}
+    </>
+  );
+}
+
+/**
+ * The values a list field offers (Spring profiles), checked when its text lists them and toggled on
+ * click with the menu left open, and the files they come from to open. Read each time it opens.
+ */
+function ListChoicesButton({
+  label,
+  value,
+  choices,
+  config,
+  onChange,
+  onOpenFile,
+}: {
+  label: string;
+  value: string;
+  choices: RunConfigListChoices;
+  config: RunConfig;
+  onChange: (value: string) => void;
+  onOpenFile: (path: string) => void;
+}) {
+  const tx = useTx();
+  const root = useProject((s) => s.project?.root ?? null);
+  const ref = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
+  const [loaded, setLoaded] = useState<Awaited<ReturnType<RunConfigListChoices>> | null>(null);
+  // Opened once read, so the keyboard lands on the first choice (the scan reads a few directories).
+  const show = () => {
+    void choices(config)
+      .catch(() => ({ values: [], files: [] }))
+      .then((next) => {
+        setLoaded(next);
+        setOpen(true);
+      });
+  };
+  const listed = parseProfiles(value);
+  // Values typed but not found in a file stay checked, so they can be unchecked here too.
+  const values = loaded ? [...new Set([...loaded.values, ...listed])] : [];
+  const rel = (path: string) => projectRelative(root, path) || path;
+  const items: MenuItem[] = !loaded
+    ? []
+    : [
+        ...(values.length
+          ? values.map((v) => {
+              const file = loaded.files.find((f) => f.value === v);
+              return {
+                id: `value:${v}`,
+                label: v,
+                verbatim: true,
+                checked: listed.includes(v),
+                keepOpen: true,
+                ...(file ? { hint: rel(file.path) } : {}),
+                run: () => onChange(toggleProfile(value, v)),
+              };
+            })
+          : [{ label: "No profiles found", disabled: true }]),
+        ...(loaded.files.length
+          ? [
+              { kind: "separator" as const },
+              {
+                label: "Open Configuration File",
+                icon: "file-text",
+                submenu: loaded.files.map((f) => ({
+                  id: `file:${f.path}`,
+                  label: rel(f.path),
+                  verbatim: true,
+                  preserveLabelEnd: true,
+                  // Checked: the file is read for this run (the base file always is).
+                  checked: f.value === null || listed.includes(f.value),
+                  run: () => {
+                    setOpen(false);
+                    onOpenFile(f.path);
+                  },
+                })),
+              },
+            ]
+          : []),
+      ];
+  return (
+    <>
+      <IconButton
+        ref={ref}
+        icon="chevron-down"
+        size="small"
+        iconSize={14}
+        title={tx`Choose ${tx(label)}`}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => (open ? setOpen(false) : show())}
+      />
+      <Menu
+        open={open}
+        onClose={() => setOpen(false)}
+        anchor={ref}
+        placement="bottom-end"
+        aria-label={tx(label)}
+        items={items}
+      />
     </>
   );
 }
