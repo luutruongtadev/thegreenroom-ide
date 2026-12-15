@@ -29,7 +29,12 @@ jobs:
             os: windows-latest
             target: x86_64-pc-windows-msvc
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 120
+    # The 3-core macOS runners need over two hours for a release build of every crate.
+    timeout-minutes: 300
+    env:
+      # Test builds: parallel codegen cuts the build time a lot for a little speed at run time.
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
+      CARGO_INCREMENTAL: "0"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
