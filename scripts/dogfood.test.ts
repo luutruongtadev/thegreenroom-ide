@@ -125,9 +125,12 @@ describe("dogfood local, servers and all", () => {
   it("keeps the vanilla app identifier so settings, MCP, Skills and agent sessions are shared, without updates", () => {
     const baseConfig = JSON.parse(readFileSync(join(root, "src-tauri", "tauri.conf.json"), "utf8")) as {
       identifier: string;
+      plugins: { updater: { pubkey: string; endpoints: string[] } };
     };
     const override = dogfoodTauriConfig(DEFAULT_DOGFOOD_APP_NAME, ["../target/dogfood-icons/dogfood.icns"]);
-    expect(baseConfig.identifier).toBe("ai.l0ng.openidea");
+    expect(baseConfig.identifier).toBe("io.github.luutruongtadev.thegreenroom");
+    // Tauri deserializes the updater config on startup, even when checks are disabled.
+    expect(baseConfig.plugins.updater).toMatchObject({ pubkey: expect.any(String), endpoints: [] });
     expect("identifier" in override).toBe(false);
     expect(override).toEqual({
       productName: "openidea_dogfood",

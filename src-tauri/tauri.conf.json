@@ -45,5 +45,10 @@
     }
   },
   "mainBinaryName": "greenroom",
-  "plugins": {}
+  "plugins": {
+    "updater": {
+      "pubkey": "",
+      "endpoints": []
+    }
+  }
 }

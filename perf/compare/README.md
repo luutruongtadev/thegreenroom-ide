@@ -6,9 +6,15 @@ IntelliJ IDEA (or anything else listed in `apps.toml`).
 
 ```sh
 pip install -r perf/compare/requirements.txt
-python perf/compare/bench.py ~/src/spring-petclinic --runs 10
+python perf/compare/bench.py ~/src/spring-petclinic --apps greenroom,openidea,idea --runs 10
 python perf/compare/bench.py ~/src/spring-petclinic --runs 5 --wipe-caches   # cold index
 ```
+
+For the installed Greenroom Linux package alone, use
+`python perf/compare/bench.py fixtures/go-app --apps greenroom --runs 5 --idle-secs 60`.
+Repeat with `fixtures/java-app`. Open and trust the sample folders first, then
+close the IDE. Check the language server logs alongside the results. An idle
+window can precede the first successful completion.
 
 Each run launches the app on the project, waits until it is ready, idles,
 closes it, and records:
