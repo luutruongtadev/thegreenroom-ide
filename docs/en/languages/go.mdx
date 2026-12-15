@@ -49,6 +49,8 @@ OpenIDEA detects run configurations for each module (every `go.mod` in the proje
 
 In the editor, gutter icons run or debug `func main` of a `main` package, `Test…`, `Benchmark…`, `Example…` and `Fuzz…` functions, and subtests declared with `t.Run` or `b.Run`. A `//go:generate` line gets its own icon. Test output (plain and `-v`) appears in the test tree, grouped by package; **Rerun Failed Tests** runs only the failures.
 
+To compare two runs of a benchmark, right-click it in the test tree and choose **Pin Benchmark Result**. After the next run, choose **Compare with Pinned Result** on the same benchmark. The table shows each metric Go printed (`ns/op`, `B/op`, `allocs/op`, `MB/s` and custom metrics) for both runs and the change in percent; with `-count` or `-cpu` each value is the mean of the samples. When the benchmark, run configuration, command line, GOMAXPROCS or sample count differ, they are listed above the table.
+
 The **Go Build** and **Go Test** configuration types in **Run › Edit Configurations…** let you set the **Run kind** (directory, file or package), the target, a test **Pattern**, **Go tool arguments**, **Program arguments**, and for builds an **Output directory** and **Run after build**. See [Run configurations](/en/guide/run) and [Testing](/en/guide/testing).
 
 | Action                      | macOS | Windows / Linux  |

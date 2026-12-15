@@ -104,49 +104,6 @@ describe("TestTreeView", () => {
     );
   });
 
-  it("context menu: pin a Go benchmark result and compare a later run with it", () => {
-    localStorage.setItem("openidea.run.testFilters", JSON.stringify({ showPassed: true }));
-    onTestFinished(() => localStorage.removeItem("openidea.run.testFilters"));
-    vi.spyOn(console, "info").mockImplementation(() => {});
-    const run = (nsPerOp: number) => {
-      const r = new TestResults();
-      r.apply([
-        { type: "output", path: ["example.com/p"], line: `BenchmarkParse-8  \t 100\t ${nsPerOp} ns/op\t 64 B/op` },
-        { type: "result", path: ["example.com/p", "BenchmarkParse"], status: "passed" },
-      ]);
-      r.finish(1);
-      return r;
-    };
-    const view = (r: TestResults) => (
-      <>
-        <TestTreeView
-          results={r}
-          version={1}
-          cwd="/p"
-          selected={null}
-          onSelect={() => {}}
-          running={false}
-          name="Bench"
-        />
-        <ContextMenuHost />
-      </>
-    );
-    const { rerender } = render(view(run(1000)));
-    fireEvent.contextMenu(screen.getByText("BenchmarkParse"));
-    fireEvent.click(screen.getByText("Pin Benchmark Result"));
-    rerender(view(run(800)));
-    fireEvent.contextMenu(screen.getByText("BenchmarkParse"));
-    fireEvent.click(screen.getByText("Compare with Pinned Benchmark"));
-    expect(actions.executeAction).toHaveBeenCalledWith(
-      "diff.compareTexts",
-      expect.objectContaining({
-        title: "Benchmark Comparison: BenchmarkParse",
-        left: expect.objectContaining({ text: expect.stringContaining("ns/op\t1000\n"), label: "Pinned" }),
-        right: expect.objectContaining({ text: expect.stringContaining("ns/op\t800\t(-20.0%)\n"), label: "Current" }),
-      }),
-    );
-  });
-
   it("context menu: Show Diff of the expected and actual values the runner reported (PHPUnit)", () => {
     const r = new TestResults();
     r.apply([

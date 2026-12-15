@@ -26,11 +26,11 @@ import {
   type TestStatus,
 } from "./testing";
 import { nodeComparison } from "./testing/comparison";
-import { benchmarkComparisonTexts, benchmarkResult, pinBenchmark, pinnedBenchmark } from "./testing/goBenchmark";
-import { notifications } from "@/workbench/contributions";
 import { TEST_TREE_FOCUS, testTree } from "./testTree";
 import { AUTO_TEST_DELAYS, autoTestDelay, setAutoTestDelay } from "./autoRerun";
 import { ExportTestResultsDialog } from "./ExportTestResultsDialog";
+import { BenchmarkCompareDialog } from "./BenchmarkCompareDialog";
+import { benchmarkName, benchmarkSamples, usePinnedBenchmark, type BenchmarkResult } from "./testing/goBenchmarks";
 import styles from "./Run.module.css";
 import { tx } from "@/platform/i18n";
 
@@ -92,20 +92,6 @@ export function showTestDiff(node: TestNode): boolean {
     title: tx`Comparison Failure: ${node.name}`,
     left: { text: c.expected, label: c.labels?.expected ?? "Expected" },
     right: { text: c.actual, label: c.labels?.actual ?? "Actual" },
-  });
-  return true;
-}
-
-/** Pinned on the left, this run on the right, with each unit's change. */
-export function compareWithPinnedBenchmark(current: NonNullable<ReturnType<typeof benchmarkResult>>): boolean {
-  const pinned = pinnedBenchmark();
-  if (!pinned) return false;
-  const { left, right } = benchmarkComparisonTexts(pinned, current);
-  void executeAction("diff.compareTexts", {
-    path: `${current.name}.bench.txt`,
-    title: tx`Benchmark Comparison: ${current.name}`,
-    left: { text: left, label: "Pinned" },
-    right: { text: right, label: "Current" },
   });
   return true;
 }
@@ -225,6 +211,8 @@ export interface TestTreeViewProps {
   running: boolean;
   /** The run configuration's name (Export Test Results names the file after it). */
   name?: string;
+  /** The run's command line, kept with a pinned benchmark result to tell runs apart. */
+  command?: string;
   /** Update Snapshot: reruns the selection's Jest / Vitest snapshot mismatches with `-u`. */
   onUpdateSnapshots?: (ids: string[]) => void;
   canUpdateSnapshots?: (ids: string[]) => boolean;
@@ -246,14 +234,13 @@ export function TestTreeView({
   onSelect,
   running,
   name = "Tests",
+  command = "",
   onUpdateSnapshots,
   canUpdateSnapshots,
   onRunTests,
   canRunTests,
   rerunAutomatically,
 }: TestTreeViewProps) {
-  // The context menu's `name` is the selection's; benchmark results record the configuration's.
-  const runName = name;
   const [filters, setFilters] = useState(loadTestFilters);
   const {
     showPassed,
@@ -279,6 +266,15 @@ export function TestTreeView({
   const [moreMenu, setMoreMenu] = useState(false);
   const [expanded, setExpanded] = useState<Set<string> | null>(null);
   const [exporting, setExporting] = useState(false);
+  const pinned = usePinnedBenchmark((s) => s.pinned);
+  const [comparing, setComparing] = useState<BenchmarkResult | null>(null);
+  /** The node's benchmark result in this run, or null when it isn't a measured Go benchmark. */
+  const benchmarkResult = (node: TestNode): BenchmarkResult | null => {
+    const bench = benchmarkName(node);
+    const samples = bench ? benchmarkSamples(results, node) : [];
+    if (!bench || !samples.length) return null;
+    return { name: bench, package: node.path[0]!, samples, config: name, command };
+  };
   const [selection, setSelection] = useState<Set<string>>(new Set());
   const tree = useRef<TreeHandle>(null);
   const selectedKeys = useMemo(
@@ -336,32 +332,24 @@ export function TestTreeView({
           { kind: "separator" },
         );
       }
-      if (ids.length === 1 && nodeStatus(node) === "failed" && nodeComparison(node))
-        items.push({ label: "Show Diff", icon: "diff", run: () => void showTestDiff(node) });
-      const benchmark =
-        ids.length === 1 ? benchmarkResult(node, results.get(node.path[0] ?? "")?.output ?? [], runName) : null;
-      if (benchmark) {
+      const bench = ids.length === 1 ? benchmarkResult(node) : null;
+      if (bench)
         items.push(
           {
             label: "Pin Benchmark Result",
             icon: "pin",
-            run: () => {
-              pinBenchmark(benchmark);
-              notifications().notify({
-                level: "info",
-                title: tx`Pinned ${benchmark.name}`,
-                key: "run.benchmarkPin",
-              });
-            },
+            run: () => usePinnedBenchmark.setState({ pinned: bench }),
           },
           {
-            label: "Compare with Pinned Benchmark",
+            label: "Compare with Pinned Result",
             icon: "diff",
-            disabled: !pinnedBenchmark(),
-            run: () => void compareWithPinnedBenchmark(benchmark),
+            disabled: !usePinnedBenchmark.getState().pinned,
+            run: () => setComparing(bench),
           },
+          { kind: "separator" },
         );
-      }
+      if (ids.length === 1 && nodeStatus(node) === "failed" && nodeComparison(node))
+        items.push({ label: "Show Diff", icon: "diff", run: () => void showTestDiff(node) });
       if (onUpdateSnapshots && canUpdateSnapshots?.(ids))
         items.push({ label: "Update Snapshot", icon: "rerun", run: () => onUpdateSnapshots(ids) });
       if (ids.length === 1 && !node.children.length && nodeStatus(node) === "failed" && getAction(DIAGNOSE))
@@ -608,6 +596,17 @@ export function TestTreeView({
           ]}
         />
       </Toolbar>
+      {comparing && pinned && (
+        <BenchmarkCompareDialog
+          pinned={pinned}
+          current={comparing}
+          onPinCurrent={() => {
+            usePinnedBenchmark.setState({ pinned: comparing });
+            setComparing(null);
+          }}
+          onClose={() => setComparing(null)}
+        />
+      )}
       {exporting && (
         <ExportTestResultsDialog results={results} name={name} cwd={cwd} onClose={() => setExporting(false)} />
       )}
