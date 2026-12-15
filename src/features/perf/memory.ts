@@ -52,6 +52,7 @@ export interface BreakdownRow {
   endable: boolean;
   /** A language server: Restart stops it and starts it again with the same settings. */
   restartable: boolean;
+  overMemoryThreshold?: boolean;
 }
 
 export interface BreakdownSection {
@@ -73,7 +74,8 @@ const SECTIONS: Array<{ category: MemoryCategory; title: string }> = [
 ];
 
 /** Popup sections, one per non-empty category, rows in backend order. */
-export function memorySections(rows: ProcessMemory[]): BreakdownSection[] {
+export function memorySections(rows: ProcessMemory[], serverWarningMiB?: string): BreakdownSection[] {
+  const threshold = Number(serverWarningMiB);
   return SECTIONS.flatMap(({ category, title }) => {
     const items = byCategory(rows, category);
     if (!items.length) return [];
@@ -92,6 +94,13 @@ export function memorySections(rows: ProcessMemory[]): BreakdownSection[] {
           processes: r.processes,
           endable: category !== "app",
           restartable: category === "languageServer",
+          ...(category === "languageServer" &&
+          Number.isFinite(threshold) &&
+          threshold > 0 &&
+          r.bytes != null &&
+          r.bytes > threshold * 1024 ** 2
+            ? { overMemoryThreshold: true }
+            : {}),
         })),
       },
     ];

@@ -117,6 +117,11 @@ function ProcessRow({ row }: { row: BreakdownRow }) {
       <span className={styles.label}>
         {row.label}
         {row.detail && <span className={styles.detail}>{row.detail}</span>}
+        {row.overMemoryThreshold && (
+          <span className={styles.error}>
+            <T>Above memory threshold</T>
+          </span>
+        )}
       </span>
       <span className={clsx(styles.value, styles.cpu)}>{row.cpu}</span>
       <span className={clsx(styles.value, styles.memory)}>{row.value}</span>
@@ -162,7 +167,8 @@ export function MemoryDetails({ metrics: m, docked = false }: { metrics: AppMetr
   const error = usePerf((s) => s.error);
   const s = m.syntax;
   const summary = summarizeMemory(m);
-  const sections = memorySections(m.memory ?? []);
+  const threshold = usePerf((s) => s.serverWarningMiB);
+  const sections = memorySections(m.memory ?? [], docked ? threshold : undefined);
   return (
     <div className={clsx(styles.panel, docked && styles.docked)}>
       <div className={clsx(styles.header, styles.columns)}>
@@ -175,6 +181,18 @@ export function MemoryDetails({ metrics: m, docked = false }: { metrics: AppMetr
         </span>
         <span className={styles.end} />
       </div>
+      {docked && (
+        <label className={styles.actions}>
+          <T>Warn above (MiB per language server)</T>
+          <input
+            type="number"
+            min={1}
+            placeholder="Off"
+            value={threshold}
+            onChange={(event) => usePerf.setState({ serverWarningMiB: event.currentTarget.value })}
+          />
+        </label>
+      )}
       {sections.map((sec) => (
         <div key={sec.title} className={styles.section} aria-label={sec.title} role="group">
           <div className={clsx(styles.groupRow, styles.processRow)}>

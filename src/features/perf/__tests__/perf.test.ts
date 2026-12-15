@@ -162,6 +162,16 @@ describe("memory breakdown", () => {
     row("process", "zsh", null, "Terminal"),
   ];
 
+  it("warns only on language servers strictly above an enabled threshold", () => {
+    const flagged = (threshold: string) =>
+      memorySections(rows, threshold).flatMap((section) =>
+        section.rows.filter((r) => r.overMemoryThreshold).map((r) => r.label),
+      );
+    expect(flagged("226")).toEqual(["jdtls"]);
+    expect(flagged("100")).toEqual(["jdtls", "rust-analyzer"]);
+    expect(flagged("")).toEqual([]);
+  });
+
   it("sums per group and labels the indicator without a fake denominator", () => {
     const s = summarizeMemory({ memory: rows, rssBytes: 1 });
     expect(s).toEqual({ app: 520 * MB, languageServers: 1126 * MB, processes: null, total: 1646 * MB });

@@ -7,10 +7,17 @@ interface PerfState {
   /** Last metrics fetch failed (shown in the popup). */
   error: string | null;
   popupOpen: boolean;
+  serverWarningMiB: string;
   overlayOpen: boolean;
 }
 
-export const usePerf = create<PerfState>(() => ({ metrics: null, error: null, popupOpen: false, overlayOpen: false }));
+export const usePerf = create<PerfState>(() => ({
+  metrics: null,
+  error: null,
+  popupOpen: false,
+  serverWarningMiB: "",
+  overlayOpen: false,
+}));
 
 /** Poll interval of the memory indicator. */
 export const METRICS_INTERVAL_MS = 5000;
