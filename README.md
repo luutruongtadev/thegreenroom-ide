@@ -1,5 +1,7 @@
 # The Greenroom IDE
 
+![Greenroom logo](src-tauri/icons/128x128.png)
+
 An independent fork of [OpenIDEA](https://github.com/l0ng-ai/openidea/tree/cc2a82079d5f1ec568b2fa037332078971d1290f) focused on Java and Go development with a measurable memory budget.
 
 The local IDE is free. The first milestone covers Maven, JUnit, Go modules and Delve. See the [roadmap in Vietnamese](ROADMAP.md) for the benchmark plan and release criteria.
@@ -8,7 +10,7 @@ The local IDE is free. The first milestone covers Maven, JUnit, Go modules and D
 
 Follow the [upstream build instructions](CONTRIBUTING.md) to set up Rust, Tauri and pnpm. Run `pnpm install --frozen-lockfile` and `pnpm tauri dev`. Sample projects live under `fixtures/java-app` and `fixtures/go-app`.
 
-This fork changes the desktop package identity and disables the upstream update feed in `src-tauri/tauri.conf.json`. The editor still contains upstream branding. Original workflows are archived in `.github/upstream-workflows` for review before activation.
+This fork changes the desktop package identity and disables the upstream update feed in `src-tauri/tauri.conf.json`. The startup screen, desktop icons and welcome page use Greenroom branding. Some tool dialogs still refer to OpenIDEA. Original workflows are archived in `.github/upstream-workflows` for review before activation.
 
 ## Syncing the fork
 

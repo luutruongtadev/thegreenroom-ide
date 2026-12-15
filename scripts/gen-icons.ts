@@ -26,7 +26,7 @@ function writeBrandAssets() {
   function mark(x: number, size: number) {
     return `<g transform="translate(${x} ${x}) scale(${size / 512})">${artwork}</g>`;
   }
-  function svg(width: number, height: number, viewBox: string, body: string, label = "OpenIDEA") {
+  function svg(width: number, height: number, viewBox: string, body: string, label = "The Greenroom IDE") {
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="${viewBox}" role="img" aria-label="${label}">\n${body}\n</svg>\n`;
   }
   // Fit the continuous-corner plate in the centered 824 × 824 macOS icon grid.
@@ -47,7 +47,7 @@ function writeBrandAssets() {
     const grey = `<defs><filter id="grey"><feColorMatrix type="saturate" values="0"/></filter></defs>\n<g filter="url(#grey)">${icon}</g>`;
     writeFileSync(
       join(source, `openidea-dogfood${suffix}.svg`),
-      svg(1024, 1024, "0 0 512 512", grey, "OpenIDEA Dogfood"),
+      svg(1024, 1024, "0 0 512 512", grey, "The Greenroom IDE Dogfood"),
     );
   }
   copyFileSync(join(source, "openidea.svg"), join(source, "openidea-small.svg"));

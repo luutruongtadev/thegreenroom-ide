@@ -165,7 +165,7 @@ export function WelcomeView() {
           <img className={styles.logo} src={logo} alt="" draggable={false} />
           <span className={styles.brandText}>
             <span className={styles.appName}>
-              <T>OpenIDEA</T>
+              <T>The Greenroom IDE</T>
             </span>
             {version && <span className={styles.version}>{version}</span>}
           </span>

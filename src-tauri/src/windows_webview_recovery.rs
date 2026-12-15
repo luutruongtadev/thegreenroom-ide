@@ -128,7 +128,7 @@ fn ask_restart() -> bool {
          Choose OK to restart OpenIDEA and recover the interface. This restarts all OpenIDEA windows; \
          unsaved edits may be lost.",
     );
-    let title = wide("OpenIDEA");
+    let title = wide("The Greenroom IDE");
     // SAFETY: both strings are NUL-terminated and outlive the call; no owner window.
     let answer = unsafe {
         MessageBoxW(
