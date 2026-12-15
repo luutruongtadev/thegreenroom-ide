@@ -2563,7 +2563,7 @@
   "Connection settings for SQL Server.": "SQL Server 的连接设置。",
   "Connection succeeded.": "连接成功。",
   "Connection successful: {status}": "连接成功：{status}",
-  "Connection to OpenIDEA server lost. Reconnecting…": "与 OpenIDEA 服务器的连接已断开，正在重新连接…",
+  "Connection to The Greenroom IDE server lost. Reconnecting…": "与 The Greenroom IDE 服务器的连接已断开，正在重新连接…",
   "Connection type": "连接类型",
   "Connection type:": "连接类型：",
   "Connections": "连接",
@@ -7723,7 +7723,7 @@
   "OpenIDEA Keymap": "OpenIDEA 键盘映射",
   "OpenIDEA Plugin": "OpenIDEA 插件",
   "OpenIDEA can't use the camera. Allow it in Settings, or paste the pairing code.": "OpenIDEA 无法使用相机。请在“设置”中允许，或粘贴配对码。",
-  "OpenIDEA could not start": "OpenIDEA 无法启动",
+  "The Greenroom IDE could not start": "The Greenroom IDE 无法启动",
   "OpenIDEA or JetBrains settings": "OpenIDEA 或 JetBrains 设置",
   "OpenIDEA package added": "已添加 OpenIDEA 包",
   "OpenIDEA package updated": "已更新 OpenIDEA 包",
@@ -11996,7 +11996,7 @@
   "This MDX file contains JSX components or imports.": "此 MDX 文件包含 JSX 组件或导入。",
   "This MDX preview wants to open an external URL in your browser:": "此 MDX 预览请求在浏览器中打开外部链接：",
   "This Maven project is not loaded": "此 Maven 项目尚未加载",
-  "This OpenIDEA session is open in another browser tab.": "此 OpenIDEA 会话已在另一个浏览器标签页中打开。",
+  "This Greenroom IDE session is open in another browser tab.": "此 Greenroom IDE 会话已在另一个浏览器标签页中打开。",
   "This Rust file is not included in any crate: rust-analyzer can't offer code insight for it.": "此 Rust 文件未包含在任何 crate 中：rust-analyzer 无法为它提供代码洞察。",
   "This Tomcat configuration is already running": "此 Tomcat 配置已在运行",
   "This agent has no built-in CLI installer": "此智能体没有内置 CLI 安装程序",
@@ -14266,4 +14266,6 @@
   "Benchmark": "基准测试",
   "Run configuration": "运行配置",
   "No language server runs as PID {pid}": "没有以 PID {pid} 运行的语言服务器"
+  "Greenroom": "Greenroom",
+  "The Greenroom IDE": "The Greenroom IDE"
 }

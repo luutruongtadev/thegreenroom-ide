@@ -12,7 +12,7 @@ export function WebConnectionBanner() {
       <div className={styles.banner} role="status" aria-live="polite" data-web-superseded="">
         <Icon name="warning" size={14} className={styles.icon} />
         <span>
-          <T>This The Greenroom IDE session is open in another browser tab.</T>
+          <T>This Greenroom IDE session is open in another browser tab.</T>
         </span>
         <button type="button" className={styles.action} onClick={() => takeOverWebSession()}>
           <T>Take Over</T>
