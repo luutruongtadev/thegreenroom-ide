@@ -23,6 +23,7 @@ import { activeSession, evaluate, rootOf, useDebug } from "@/features/debugger/s
 import { activate as activateRun } from "@/features/run";
 import { resetRuns } from "@/features/run/store";
 import { activateWorkbench } from "@/workbench/activate";
+import { useNotifications } from "@/workbench/notificationStore";
 import { connectDesktop } from "./desktop";
 import { repoRoot, Server } from "./server";
 
@@ -94,7 +95,8 @@ function shown(): string {
         .map((l) => `  ${l.text}`)
         .join(""),
   );
-  return [...debug, `events: ${events.slice(-60).join(", ")}`, server?.log() ?? ""].join("\n");
+  const notes = useNotifications.getState().items.map((n) => `${n.level}: ${n.title} ${n.body ?? ""}`);
+  return [...debug, ...notes, `events: ${events.slice(-60).join(", ")}`, server?.log() ?? ""].join("\n");
 }
 
 async function until<T>(what: string, value: () => T | null | undefined | false, timeoutMs = 60_000): Promise<T> {
@@ -202,6 +204,9 @@ async function debugOnce(root: string, port: number, query: string, round: numbe
   ).toContain("r");
   expect((await evaluate("r.Method", "repl", s)).value).toBe('"GET"');
   expect((await evaluate("r.URL.RawQuery", "repl", s)).value).toBe(`"q=${query}"`);
+  // What the checks after Stop look for: the program Delve built, running from the project.
+  expect(processesUnder(root).length, "the debugged program while paused").toBeGreaterThan(0);
+  expect(newDelves(delvesBefore).length, "Delve while paused").toBeGreaterThan(0);
 
   const stops = useDebug.getState().stopSeq;
   await executeAction("debug.stepOver");
