@@ -113,9 +113,32 @@ pub fn smooth_scrolling_plugin() -> tauri::plugin::TauriPlugin<tauri::Wry> {
             let enabled = webview
                 .try_state::<crate::state::AppState>()
                 .is_some_and(|s| s.global_settings.effective().appearance.smooth_scrolling);
-            let _ = webview.with_webview(move |platform| set_smooth_scrolling(&platform, enabled));
+            let _ = webview.with_webview(move |platform| {
+                set_smooth_scrolling(&platform, enabled);
+                t04_experiment(&platform);
+            });
         })
         .build()
+}
+
+// T04 EXPERIMENT ONLY, not for merge: GREENROOM_T04=viewer|nopagecache|both.
+#[cfg(target_os = "linux")]
+fn t04_experiment(platform: &tauri::webview::PlatformWebview) {
+    use webkit2gtk::{CacheModel, SettingsExt, WebContextExt, WebViewExt};
+    let mode = std::env::var("GREENROOM_T04").unwrap_or_default();
+    let view = platform.inner();
+    if (mode == "viewer" || mode == "both")
+        && let Some(context) = view.context()
+    {
+        context.set_cache_model(CacheModel::DocumentViewer);
+        tracing::info!("T04: cache model DocumentViewer");
+    }
+    if (mode == "nopagecache" || mode == "both")
+        && let Some(settings) = view.settings()
+    {
+        settings.set_enable_page_cache(false);
+        tracing::info!("T04: page cache off");
+    }
 }
 
 #[cfg(target_os = "linux")]
