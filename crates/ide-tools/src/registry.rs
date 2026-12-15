@@ -1600,9 +1600,61 @@ pub fn find(name: &str) -> Option<&'static ToolSpec> {
     TOOLS.iter().find(|t| t.name == name)
 }
 
+/// Delve refuses programs built by a Go older than the few releases it supports
+/// (`pkg/goversion/compat.go`), and `go install …@latest` builds the latest Delve anyway, with a
+/// newer toolchain `GOTOOLCHAIN=auto` downloads. For an older Go, the newest Delve that still
+/// debugs its programs: (highest Go 1.x minor it is for, release).
+const DELVE_FOR_OLDER_GO: &[(u32, &str)] = &[
+    (20, "v1.22.1"), // Go 1.19 – 1.22
+    (21, "v1.24.2"), // Go 1.21 – 1.24
+    (23, "v1.25.2"), // Go 1.22 – 1.25
+    (24, "v1.26.3"), // Go 1.24 – 1.26
+];
+
+/// The module `go install` installs `spec` from, for the Go whose `go env GOVERSION` is `go_version`.
+pub(crate) fn go_install_module(spec: &ToolSpec, module: &str, go_version: Option<&str>) -> String {
+    let minor = go_version.and_then(go_minor);
+    match (spec.name, minor) {
+        ("delve", Some(minor)) => DELVE_FOR_OLDER_GO
+            .iter()
+            .find(|(highest, _)| minor <= *highest)
+            .map_or_else(|| module.to_string(), |(_, release)| format!("github.com/go-delve/delve/cmd/dlv@{release}")),
+        _ => module.to_string(),
+    }
+}
+
+/// `1.x`'s minor of a `go env GOVERSION` such as `go1.24.7` or `go1.25rc1`; none for a development build.
+fn go_minor(version: &str) -> Option<u32> {
+    let rest = version.trim().strip_prefix("go1.")?;
+    let digits = rest.find(|c: char| !c.is_ascii_digit()).map_or(rest, |end| &rest[..end]);
+    digits.parse().ok()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn delve_matches_an_older_go() {
+        let delve = find("delve").unwrap();
+        let Method::Go { module } = delve.method else { panic!("delve installs with go install") };
+        let pick = |v: Option<&str>| go_install_module(delve, module, v);
+        assert_eq!(pick(Some("go1.24.7")), "github.com/go-delve/delve/cmd/dlv@v1.26.3");
+        assert_eq!(pick(Some("go1.23.4")), "github.com/go-delve/delve/cmd/dlv@v1.25.2");
+        assert_eq!(pick(Some("go1.22.0")), "github.com/go-delve/delve/cmd/dlv@v1.25.2");
+        assert_eq!(pick(Some("go1.21.13")), "github.com/go-delve/delve/cmd/dlv@v1.24.2");
+        assert_eq!(pick(Some("go1.20")), "github.com/go-delve/delve/cmd/dlv@v1.22.1");
+        assert_eq!(pick(Some("go1.24rc1")), "github.com/go-delve/delve/cmd/dlv@v1.26.3");
+        // What `@latest` supports, and a Go whose version can't be told.
+        assert_eq!(pick(Some("go1.25.0")), module);
+        assert_eq!(pick(Some("go1.26.12")), module);
+        assert_eq!(pick(Some("devel go1.27-abcdef")), module);
+        assert_eq!(pick(None), module);
+        // Other Go tools follow `@latest`.
+        let gopls = find("gopls").unwrap();
+        let Method::Go { module } = gopls.method else { panic!("gopls installs with go install") };
+        assert_eq!(go_install_module(gopls, module, Some("go1.21.0")), module);
+    }
 
     #[test]
     fn names_are_unique() {
