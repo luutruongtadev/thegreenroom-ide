@@ -76,6 +76,7 @@ import { registerXcodeFiles } from "./xcodeFiles";
 import { registerPubspecCommands } from "./pubspec";
 import { registerGoActions } from "./goActions";
 import { GoDependencyTreeOverlay } from "./GoDependencyTreeDialog";
+import { SpringActuatorOverlay } from "./SpringActuatorDialog";
 import { registerSwiftPackageActions } from "./swiftpmActions";
 import { registerCocoaPodsActions } from "./cocoapodsActions";
 import { registerRunTabActions } from "./runTabs";
@@ -748,6 +749,7 @@ export function activate(): () => void {
     }),
     registerOverlay({ id: "run.dialogs", component: RunDialogsOverlay }),
     registerOverlay({ id: "run.goDependencyTree", component: GoDependencyTreeOverlay }),
+    registerOverlay({ id: "run.springActuator", component: SpringActuatorOverlay }),
     registerOverlay({ id: "run.serviceImport", component: ServiceImportHost }),
     registerOverlay({ id: "run.serviceImport", component: ServiceImportHost }),
     registerServiceProvider(runServiceProvider),
