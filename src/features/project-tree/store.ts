@@ -73,6 +73,7 @@ import { projectFs } from "./fs";
 import { useFileNesting, withFileNesting, type FileNestingConfig } from "./fileNesting";
 import { ancestorsInTree, projectNativeTree, projectionInput, type DirectoryProjection } from "./projectViewProjection";
 import { PROJECT_TYPES, type ProjectType } from "@/ui/projectType";
+import type { GoWorkspaceModule } from "./goWorkspace";
 import {
   projectViewRoots,
   useProjectViewRoots,
@@ -129,6 +130,7 @@ type BuiltinViewMode =
   | "unreal"
   | "project"
   | "projectFiles"
+  | "goWorkspace"
   | "openFiles"
   | "changedFiles"
   | "scratches"
@@ -142,6 +144,7 @@ export const VIEW_MODES: ReadonlyArray<[BuiltinViewMode, string]> = [
   ["unreal", "Unreal"],
   ["project", "Project"],
   ["projectFiles", "Project Files"],
+  ["goWorkspace", "Go Workspace"],
   ["openFiles", "Open Files"],
   ["changedFiles", "All Changed Files"],
   ["scratches", "Scratches and Consoles"],
@@ -207,6 +210,8 @@ interface ProjectTreeState {
   outlines: ReadonlyMap<string, readonly OutlineItem[]>;
   /** Project/workspace roots whose directory cannot currently be read (unmounted volume, etc.). */
   unavailableRoots: ReadonlySet<string>;
+  /** Modules of the project's go.work (Go Workspace pane); `null` without one. */
+  goModules: readonly GoWorkspaceModule[] | null;
 }
 
 const EMPTY_UNAVAILABLE: ReadonlySet<string> = new Set();
@@ -263,6 +268,7 @@ export const useProjectTree = create<ProjectTreeState>(() => ({
   scopeFiles: [],
   outlines: new Map(),
   unavailableRoots: EMPTY_UNAVAILABLE,
+  goModules: null,
 }));
 
 function readMode(): ViewMode {
@@ -284,6 +290,7 @@ let memo: {
   name: string;
   members: readonly string[] | null;
   memberNames: ProjectTreeState["memberNames"];
+  goModules: ProjectTreeState["goModules"];
   projectTypes: ProjectTreeState["projectTypes"];
   listings: ProjectTreeState["listings"];
   options: ViewOptions;
@@ -324,6 +331,14 @@ function paneViewRoots(
   return s.mode === "unity" && s.unity && !s.options.showUnityGenerated ? roots.filter((r) => !r.generated) : roots;
 }
 
+/** One root per go.work module, named by its folder, with its module path beside it. */
+function goWorkspaceRoots(s: Pick<ProjectTreeState, "goModules">): ExtraRoot[] {
+  return (s.goModules ?? []).map((m) => {
+    const label = nameOf(m.dir) || m.dir;
+    return { label, detail: m.module && m.module !== label ? m.module : undefined, icon: "project-go", path: m.dir };
+  });
+}
+
 function selectNativeModel(s: ProjectTreeState): TreeModel {
   const files = filesOf(s);
   const facets = useProject.getState().settings?.projectStructure?.facets;
@@ -337,6 +352,7 @@ function selectNativeModel(s: ProjectTreeState): TreeModel {
     memo.name === s.name &&
     memo.members === s.members &&
     memo.memberNames === s.memberNames &&
+    memo.goModules === s.goModules &&
     memo.projectTypes === s.projectTypes &&
     memo.listings === s.listings &&
     memo.options === s.options &&
@@ -386,6 +402,8 @@ function selectNativeModel(s: ProjectTreeState): TreeModel {
   let model = EMPTY_MODEL;
   if (s.root) {
     if (s.mode === "projectFiles") model = project();
+    else if (s.mode === "goWorkspace")
+      model = withExtraRoots(EMPTY_MODEL, goWorkspaceRoots(s), s.listings, options, placeholder);
     else if (s.mode === "scratches")
       model = withExtraRoots(
         EMPTY_MODEL,
@@ -435,6 +453,7 @@ function selectNativeModel(s: ProjectTreeState): TreeModel {
     name: s.name,
     members: s.members,
     memberNames: s.memberNames,
+    goModules: s.goModules,
     projectTypes: s.projectTypes,
     listings: s.listings,
     options: s.options,
@@ -574,6 +593,7 @@ export function initProjectTree(
   const previous = get();
   const previousMode = previous.mode;
   const engineMode: ViewMode | null = unreal ? "unreal" : unity ? "unity" : null;
+  const goModules = root === previous.root ? previous.goModules : null;
   const mode =
     engineMode && previousMode === "project"
       ? engineMode
@@ -610,7 +630,23 @@ export function initProjectTree(
     dropTarget: null,
     outlines: new Map(),
     unavailableRoots: EMPTY_UNAVAILABLE,
+    goModules,
   });
+}
+
+/** Sets the go.work modules (`null`: no go.work), leaving the Go Workspace pane when there are none. */
+export function setGoModules(root: string, modules: readonly GoWorkspaceModule[] | null) {
+  const s = get();
+  if (s.root !== root) return;
+  if (!modules && s.mode === "goWorkspace") setViewMode("project");
+  if (JSON.stringify(s.goModules) === JSON.stringify(modules)) return;
+  const opening = s.mode === "goWorkspace" && !s.goModules;
+  // Restored at startup before go.work was read: open the module roots now.
+  set(
+    opening && modules
+      ? { goModules: modules, expanded: new Set([...s.expanded, ...modules.map((m) => m.dir)]) }
+      : { goModules: modules },
+  );
 }
 
 /** Expansion of the modes not shown (each pane keeps its own, like IDEA's). */
@@ -621,6 +657,7 @@ const autoExpanded = new Set<string>();
 /** "Project" restores the persisted expansion; other panes start with their roots open. */
 function initialExpanded(root: string | null, mode: ViewMode, members = get().members): Set<string> {
   if (!root || isFilteredMode(mode)) return new Set();
+  if (mode === "goWorkspace") return new Set(get().goModules?.map((m) => m.dir) ?? []);
   if (mode === "scratches")
     return new Set(
       projectViewRoots(useProjectViewRoots.getState().roots).flatMap((r) =>
@@ -654,6 +691,7 @@ export function setViewMode(mode: ViewMode) {
   const s = get();
   if (mode === "unity" && !s.unity) return;
   if (mode === "unreal" && !s.unreal) return;
+  if (mode === "goWorkspace" && !s.goModules) return;
   if (isPluginProjectViewPane(mode) && !useProjectViewPanes.getState().panes.has(mode)) return;
   if (s.mode === mode) return;
   cancelExpansion();
@@ -1858,6 +1896,8 @@ export function modeShows(path: string, mode = get().mode): boolean {
       return !hiddenScratch(path, state);
     case "projectFiles":
       return memberRootOf(path) !== null || (!state.members && isSameOrInside(path, state.root));
+    case "goWorkspace":
+      return !!state.goModules?.some((m) => isSameOrInside(path, m.dir));
     case "scratches":
       return inScratches(path);
     default: {
