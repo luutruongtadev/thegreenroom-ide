@@ -1208,6 +1208,8 @@ export const commands = {
 	gitCredentialForget: (key: string) => __TAURI_INVOKE<void>("git_credential_forget", { key }),
 	/**  Settings › Git › Saved credentials: `scheme://host` of every saved entry. */
 	gitCredentials: () => __TAURI_INVOKE<string[]>("git_credentials"),
+	/**  The module requirement graph (`go mod graph`) of the module whose `go.mod` is `path`. */
+	goModGraph: (path: string, request: RequestId) => typedError<GoModuleRequirement[], IdeError>(__TAURI_INVOKE("go_mod_graph", { path, request })),
 	/**  The resolved dependency tree of a Gradle project for one configuration (Dependency Analyzer). */
 	gradleDependencies: (gradlePath: string, configuration: string, offline: boolean, request: RequestId, buildDir: string | null) => typedError<GradleDependency[], IdeError>(__TAURI_INVOKE("gradle_dependencies", { gradlePath, configuration, offline, request, buildDir })),
 	gradleLinkProjects: (paths: string[]) => typedError<BuildModel, IdeError>(__TAURI_INVOKE("gradle_link_projects", { paths })),
@@ -12041,6 +12043,15 @@ export type GoBuildTags = {
 	cgo?: string,
 	custom?: string,
 	experiments?: string,
+};
+
+/**
+ *  One edge of `go mod graph`: `from` requires `to`. Both are `path@version`, except the main
+ *  module (and workspace modules), which has no version.
+ */
+export type GoModuleRequirement = {
+	from: string,
+	to: string,
 };
 
 export type GoModules = {

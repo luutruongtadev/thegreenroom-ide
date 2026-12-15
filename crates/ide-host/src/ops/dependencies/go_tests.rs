@@ -105,3 +105,27 @@ async fn stalled_go_queries_obey_the_deadline_and_parent_cancellation() {
         }
     }
 }
+
+#[test]
+fn module_graph_runs_go_mod_graph_in_the_module_directory() {
+    let dir = tempfile::tempdir().unwrap();
+    let module = dir.path().join("app");
+    std::fs::create_dir_all(&module).unwrap();
+    let source = source(
+        dir.path(),
+        r#"set -eu
+[ "$1 $2" = 'mod graph' ]
+case "$PWD" in */app) ;; *) exit 3 ;; esac
+[ "$GOFLAGS" = '-mod=vendor' ]
+[ "$GIT_TERMINAL_PROMPT" = 0 ]
+echo 'go: downloading golang.org/x/text v0.14.0' >&2
+printf 'example.com/app golang.org/x/text@v0.14.0\nexample.com/app go@1.22\n'"#,
+    );
+    let graph = source.module_graph(&module, &CancellationToken::new()).unwrap();
+    assert_eq!(graph, [GoModuleRequirement { from: "example.com/app".into(), to: "golang.org/x/text@v0.14.0".into() }]);
+    let failing = super::GoModules { root: source.root.clone(), env: source.env.clone() };
+    std::fs::write(dir.path().join("bin/go"), "#!/bin/sh\necho 'go: go.mod requires go >= 1.99' >&2\nexit 1\n")
+        .unwrap();
+    let error = failing.module_graph(&module, &CancellationToken::new()).unwrap_err();
+    assert!(error.to_string().contains("go >= 1.99"), "{error}");
+}

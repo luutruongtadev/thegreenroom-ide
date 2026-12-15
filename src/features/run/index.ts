@@ -75,6 +75,7 @@ import { registerInstallDependencies } from "./installDependencies";
 import { registerXcodeFiles } from "./xcodeFiles";
 import { registerPubspecCommands } from "./pubspec";
 import { registerGoActions } from "./goActions";
+import { GoDependencyTreeOverlay } from "./GoDependencyTreeDialog";
 import { registerSwiftPackageActions } from "./swiftpmActions";
 import { registerCocoaPodsActions } from "./cocoapodsActions";
 import { registerRunTabActions } from "./runTabs";
@@ -746,6 +747,7 @@ export function activate(): () => void {
       component: lazyWhen(useEditConfigsOpen, () => import("./EditConfigsDialog").then((m) => m.EditConfigsOverlay)),
     }),
     registerOverlay({ id: "run.dialogs", component: RunDialogsOverlay }),
+    registerOverlay({ id: "run.goDependencyTree", component: GoDependencyTreeOverlay }),
     registerOverlay({ id: "run.serviceImport", component: ServiceImportHost }),
     registerOverlay({ id: "run.serviceImport", component: ServiceImportHost }),
     registerServiceProvider(runServiceProvider),

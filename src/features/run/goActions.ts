@@ -6,6 +6,7 @@ import { promptInput } from "@/workbench/inputDialogs";
 import { goGenerateConfig, goGenerateMenu } from "./goGenerate";
 import { invalidateGoModules, loadGoModules } from "./goModules";
 import { loadConfigs, startRun, useRun } from "./store";
+import { showGoDependencyTree } from "./GoDependencyTreeDialog";
 
 export type GoModuleOperation = "tidy" | "download" | "get" | "upgrade" | "sync" | "use";
 const ACTIONS = {
@@ -66,7 +67,10 @@ export function goModuleMenu(ctx: MenuGroupContext) {
     : path.endsWith("/go.work")
       ? ["sync", "use"]
       : [];
-  return operations.map((op) => ({ kind: "action" as const, action: ACTIONS[op].id, arg: { path } }));
+  return [
+    ...operations.map((op) => ({ kind: "action" as const, action: ACTIONS[op].id, arg: { path } })),
+    ...(path.endsWith("/go.mod") ? [{ kind: "action" as const, action: "go.mod.graph", arg: { path } }] : []),
+  ];
 }
 
 export function registerGoActions(): () => void {
@@ -121,6 +125,21 @@ export function registerGoActions(): () => void {
         });
       },
     })),
+    {
+      id: "go.mod.graph",
+      title: "Show Go Dependency Tree",
+      category: "Go",
+      when: "projectOpen",
+      run: ({ arg }: { arg?: unknown }) => {
+        const path =
+          typeof arg === "string"
+            ? arg
+            : arg && typeof arg === "object" && "path" in arg && typeof arg.path === "string"
+              ? arg.path
+              : (maybeEditorService()?.activePath() ?? "");
+        if (path.endsWith("/go.mod")) void showGoDependencyTree(path);
+      },
+    },
     ...(["file", "package"] as const).map((scope) => ({
       id: `go.generate.${scope}`,
       title: scope === "file" ? "Go Generate File" : "Go Generate Package",

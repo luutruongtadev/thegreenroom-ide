@@ -42,6 +42,7 @@ describe("Go module commands", () => {
       "go.mod.tidy",
       "go.mod.get",
       "go.mod.upgrade",
+      "go.mod.graph",
     ]);
     expect(goModuleMenu({ paths: ["/p/go.work"] }).map((m) => m.action)).toEqual(["go.work.sync", "go.work.use"]);
     expect(goModuleMenu({ paths: ["/p/go.work", "/p/go.mod"] })).toEqual([]);
