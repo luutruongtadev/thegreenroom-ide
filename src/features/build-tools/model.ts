@@ -740,6 +740,67 @@ export function taskCompletions(line: string, model: GradleModel, history: reado
   );
 }
 
+/** A goal or task of one Maven module or Gradle project, as Run Anything lists it by module. */
+export type ModuleTask =
+  | { tool: "maven"; task: string; module: string; path: string; project: MavenProject }
+  | { tool: "gradle"; task: string; module: string; path: string; build: GradleModel; project: GradleProject };
+
+/** Lifecycle phases and plugin goals of every Maven module, and every task of every Gradle project. */
+export function moduleTasks(model: {
+  maven?: MavenModel | null;
+  gradle?: readonly GradleModel[] | null;
+}): ModuleTask[] {
+  const out: ModuleTask[] = [];
+  for (const project of model.maven?.projects ?? []) {
+    const path = [project.projectRoot?.slice(project.projectRoot.lastIndexOf("/") + 1), project.dir]
+      .filter(Boolean)
+      .join("/");
+    const goals = [...LIFECYCLE, ...project.plugins.flatMap((p) => p.goals.map((g) => `${p.prefix}:${g}`))];
+    for (const task of new Set(goals))
+      out.push({ tool: "maven", task, module: project.displayName, path: path || ".", project });
+  }
+  for (const build of model.gradle ?? [])
+    for (const project of build.projects)
+      for (const t of project.tasks)
+        out.push({
+          tool: "gradle",
+          task: t.name,
+          module: project.path === ":" ? project.name : project.path,
+          path: project.dir || ".",
+          build,
+          project,
+        });
+  return out;
+}
+
+/**
+ * The module tasks matching `query`: every word occurs in the task name, the module name or its path,
+ * and one in the task name. Exact names first, then names starting with the word, then by module path.
+ */
+export function filterModuleTasks(tasks: readonly ModuleTask[], query: string): ModuleTask[] {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return [];
+  const rank = (t: ModuleTask) => {
+    const name = t.task.toLowerCase();
+    const where = `${t.module} ${t.path}`.toLowerCase();
+    if (!words.every((w) => name.includes(w) || where.includes(w))) return -1;
+    if (words.some((w) => name === w)) return 0;
+    if (words.some((w) => name.startsWith(w))) return 1;
+    return words.some((w) => name.includes(w)) ? 2 : -1;
+  };
+  return tasks
+    .map((task) => ({ task, rank: rank(task) }))
+    .filter((t) => t.rank >= 0)
+    .sort(
+      (a, b) =>
+        a.rank - b.rank ||
+        a.task.task.length - b.task.task.length ||
+        a.task.task.localeCompare(b.task.task) ||
+        a.task.path.localeCompare(b.task.path),
+    )
+    .map((t) => t.task);
+}
+
 /**
  * Keys of every expandable node below `roots` (Expand All). Dependency nodes are
  * not opened (transitive trees can be huge); their "Dependencies" folder is.
