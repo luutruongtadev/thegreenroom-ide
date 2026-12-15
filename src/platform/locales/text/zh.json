@@ -14265,7 +14265,7 @@
   "Compare with Pinned Result": "与固定结果比较",
   "Benchmark": "基准测试",
   "Run configuration": "运行配置",
-  "No language server runs as PID {pid}": "没有以 PID {pid} 运行的语言服务器"
+  "No language server runs as PID {pid}": "没有以 PID {pid} 运行的语言服务器",
   "Greenroom": "Greenroom",
   "The Greenroom IDE": "The Greenroom IDE"
 }
