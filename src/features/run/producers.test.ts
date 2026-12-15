@@ -1997,6 +1997,21 @@ describe("Go test names (GoLand)", () => {
       expect(dirAt("web", nested)).toBeNull();
     });
 
+    it("a go.work module root (Go Workspace pane) runs that module's tests in its own folder", () => {
+      const workspace = ["api", "worker"].map((m) =>
+        cfg({ id: `go:test:${m}`, kind: "go", command: "go", args: ["test", "./..."], cwd: m, isTest: true }),
+      );
+      const modules: Record<string, string> = {
+        [`${ROOT}/api`]: "example.com/api",
+        [`${ROOT}/worker`]: "example.com/worker",
+      };
+      const run = (rel: string) =>
+        produceDirectory({ path: `${ROOT}/${rel}`, root: ROOT, configs: workspace, goModule: (dir) => modules[dir] })!;
+      expect(run("worker")).toMatchObject({ name: "go test example.com/worker/..." });
+      expect(run("worker").config).toMatchObject({ args: ["test", "./..."], cwd: "worker", isTest: true });
+      expect(run("api").config).toMatchObject({ args: ["test", "./..."], cwd: "api" });
+    });
+
     it("keeps the configuration's flags and program arguments, not its packages", () => {
       const own = [
         cfg({

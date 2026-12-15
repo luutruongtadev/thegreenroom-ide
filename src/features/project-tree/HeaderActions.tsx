@@ -26,10 +26,12 @@ export function useProjectTitleMenu(): { label: string; items: MenuItem[]; verba
   const scope = useProjectTree((s) => s.scope);
   const unity = useProjectTree((s) => s.unity);
   const unreal = useProjectTree((s) => s.unreal);
+  const goWorkspace = useProjectTree((s) => s.goModules !== null);
   const pluginPanes = useProjectViewPanes((s) => s.panes);
   const pluginPane = isPluginProjectViewPane(mode) ? pluginPanes.get(mode) : undefined;
-  // The engine panes only exist in a project of that engine.
-  const available = (id: string) => (id !== "unity" || Boolean(unity)) && (id !== "unreal" || Boolean(unreal));
+  // The engine panes only exist in a project of that engine, Go Workspace with a go.work.
+  const available = (id: string) =>
+    (id !== "unity" || Boolean(unity)) && (id !== "unreal" || Boolean(unreal)) && (id !== "goWorkspace" || goWorkspace);
   // User scopes (Settings › Scopes) follow the built-in panes, as in IDEA.
   const scopes = userScopes(useProject((s) => (s.settings as { scopes?: unknown } | null)?.scopes));
   const items: MenuItem[] = VIEW_MODES.filter(([id]) => available(id)).map(([id, label]) => ({
