@@ -1,5 +1,6 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { InputDialogsHost } from "@/workbench/inputDialogs";
 import { ContextMenuHost } from "@/ui";
 import { TestTreeView } from "../TestTreeView";
 import { goParser } from "./go";
@@ -208,6 +209,36 @@ describe("Pin and compare in the test tree", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Pin Current Result" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(usePinnedBenchmark.getState().pinned?.command).toBe("go test -bench . -cpu 4");
+  });
+
+  it("reruns a benchmark with the measurement flags typed for it", async () => {
+    const onRunBenchmark = vi.fn();
+    render(
+      <>
+        <TestTreeView
+          results={run(["BenchmarkParse-8 \t 100\t 200 ns/op"], "BenchmarkParse")}
+          version={1}
+          cwd="/p"
+          selected={null}
+          onSelect={() => {}}
+          running={false}
+          command="go test -bench ."
+          onRunTests={() => {}}
+          onRunBenchmark={onRunBenchmark}
+        />
+        <ContextMenuHost />
+        <InputDialogsHost />
+      </>,
+    );
+    fireEvent.contextMenu(screen.getByText("BenchmarkParse"));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Run Benchmark with Options…" }));
+    const field = await screen.findByRole("textbox", { name: "Benchmark flags" });
+    expect((field as HTMLInputElement).value).toBe("-count=5 -benchmem");
+    fireEvent.change(field, { target: { value: "-run=." } });
+    expect(screen.getByRole("button", { name: "OK" }).getAttribute("disabled")).not.toBeNull();
+    fireEvent.change(field, { target: { value: "-count=10 -benchmem" } });
+    fireEvent.click(screen.getByRole("button", { name: "OK" }));
+    await waitFor(() => expect(onRunBenchmark).toHaveBeenCalledWith([expect.any(String)], ["-count=10", "-benchmem"]));
   });
 
   it("offers nothing for tests or benchmarks without a measurement", () => {

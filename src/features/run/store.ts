@@ -73,6 +73,7 @@ import { recordTestStates } from "./testing/states";
 import { packageScript, watchLaunch } from "./testing/watch";
 import { failedTestPaths, leafTestPaths, rerunFailedConfigs, testsConfigs } from "./testing/rerun";
 import { testsBySubproject } from "./testing/gradleSubprojects";
+import { goBenchmarkConfig } from "./targets";
 import { followsVariant, withChosenVariant } from "./androidVariantRun";
 import {
   snapshotFailures,
@@ -2008,6 +2009,8 @@ export async function runSelectedTests(
   sessionId: string,
   nodeIds: readonly string[],
   debug: boolean,
+  /** Go benchmarks: measurement flags to run them with (Run Benchmark with Options). */
+  benchmarkFlags?: readonly string[],
 ): Promise<boolean> {
   const session = getSession(sessionId);
   const tests = runtimes.get(sessionId)?.tests;
@@ -2017,9 +2020,12 @@ export async function runSelectedTests(
   const base = baseConfigOf(session);
   const name = nodes.length === 1 ? nodes[0]!.name : `${paths.length} tests`;
   const selection = testsConfigs(base, paths, name);
-  const derived = await Promise.all(
+  const narrowed = await Promise.all(
     (selection instanceof Promise ? await selection : selection).map((c) => testsBySubproject(c, paths)),
   );
+  const derived = benchmarkFlags
+    ? narrowed.map((c) => goBenchmarkConfig(c, benchmarkFlags)).filter((c) => c !== null)
+    : narrowed;
   if (getSession(sessionId) !== session) return false;
   if (!derived.length) return false;
   for (const [index, next] of derived.entries()) {
@@ -2028,7 +2034,7 @@ export async function runSelectedTests(
         ? next
         : adoptTemporary({
             ...next,
-            id: `context:tests:${base.id}:${index}:${paths.map((p) => p.join("/")).join("|")}`,
+            id: `context:tests:${base.id}:${index}:${paths.map((p) => p.join("/")).join("|")}${benchmarkFlags ? `:${benchmarkFlags.join(" ")}` : ""}`,
           });
     if (debug) {
       // oxlint-disable-next-line no-await-in-loop -- derived tests launch in order to keep tab order and shared run state consistent
