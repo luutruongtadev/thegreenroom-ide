@@ -91,7 +91,25 @@ async function endProcess(pid: number) {
   if (error) usePerf.setState({ error });
 }
 
+/** Restarts the language server whose process is `pid` (the row's top process). */
+export async function restartServerProcess(pid: number) {
+  const error = await call(commands.lspServers())
+    .then(
+      async (servers) => {
+        const server = servers.find((s) => s.pid === pid);
+        if (!server) return tx`No language server runs as PID ${pid}`;
+        await call(commands.lspRestart(server.id));
+        return null;
+      },
+      (e: unknown) => String(e),
+    )
+    .catch((e: unknown) => String(e));
+  await refreshMetrics();
+  if (error) usePerf.setState({ error });
+}
+
 function ProcessRow({ row }: { row: BreakdownRow }) {
+  const name = row.label;
   const pid = row.processes > 1 ? tx`PID ${row.pid} · ${row.processes} processes` : tx`PID ${row.pid}`;
   const title = row.detail ? `${row.detail} · ${pid}` : pid;
   return (
@@ -103,6 +121,15 @@ function ProcessRow({ row }: { row: BreakdownRow }) {
       <span className={clsx(styles.value, styles.cpu)}>{row.cpu}</span>
       <span className={clsx(styles.value, styles.memory)}>{row.value}</span>
       <span className={styles.end}>
+        {row.restartable && (
+          <IconButton
+            icon="rerun"
+            size="small"
+            iconSize={14}
+            title={tx`Restart ${name}`}
+            onClick={() => void restartServerProcess(row.pid)}
+          />
+        )}
         {row.endable && (
           <IconButton
             icon="close"

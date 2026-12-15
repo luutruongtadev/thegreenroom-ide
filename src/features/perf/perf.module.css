@@ -95,8 +95,9 @@
 .end {
   flex: none;
   display: flex;
-  justify-content: center;
-  width: 20px;
+  justify-content: flex-end;
+  gap: var(--space-0-5);
+  width: 42px;
 }
 .end button {
   opacity: 0;

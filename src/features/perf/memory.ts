@@ -50,6 +50,8 @@ export interface BreakdownRow {
   processes: number;
   /** A language server, run, terminal or other child the user may end (never Greenroom's own processes). */
   endable: boolean;
+  /** A language server: Restart stops it and starts it again with the same settings. */
+  restartable: boolean;
 }
 
 export interface BreakdownSection {
@@ -89,6 +91,7 @@ export function memorySections(rows: ProcessMemory[]): BreakdownSection[] {
           pid: r.pid,
           processes: r.processes,
           endable: category !== "app",
+          restartable: category === "languageServer",
         })),
       },
     ];
