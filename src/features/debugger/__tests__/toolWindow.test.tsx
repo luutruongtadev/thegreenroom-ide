@@ -293,6 +293,28 @@ describe("debug tool window", () => {
     expect(screen.getByRole("tab", { name: "Console" }).getAttribute("aria-selected")).toBe("true");
   });
 
+  it("filters the goroutines of a Delve session by function name", async () => {
+    const threads = Array.from({ length: 12 }, (_, i) => ({
+      id: i + 1,
+      name: `[Go ${i + 1}] ${i % 3 === 0 ? "main.worker" : "runtime.gopark"}`,
+    }));
+    useDebug.setState({ sessions: { 1: { ...session, adapter: "go", threads } }, active: 1 });
+    render(<DebugToolWindow />);
+    fireEvent.click(screen.getByRole("tab", { name: "Threads & Variables" }));
+    fireEvent.click(screen.getByRole("button", { name: "Thread" }));
+    fireEvent.change(await screen.findByPlaceholderText("Search…"), { target: { value: "worker" } });
+    const listbox = screen.getAllByRole("listbox").at(-1)!;
+    await waitFor(() => {
+      const shown = Array.from(listbox.querySelectorAll('[role="option"]'), (o) => o.textContent ?? "");
+      expect(shown.map((text) => text.slice(0, text.indexOf("main.worker")))).toEqual([
+        "[Go 1] ",
+        "[Go 4] ",
+        "[Go 7] ",
+        "[Go 10] ",
+      ]);
+    });
+  });
+
   it("renders session tabs, views, frames and typed variables", async () => {
     useDebug.setState({ sessions: { 1: session }, active: 1 });
     render(
