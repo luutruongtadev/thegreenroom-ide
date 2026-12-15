@@ -184,10 +184,10 @@ export class Server {
     return this.stderr.join("").split("\n").slice(-40).join("\n");
   }
 
-  /** Runs an IPC command; rejects with the command's `IdeError`. */
-  async invoke(cmd: string, args: unknown): Promise<unknown> {
+  /** Runs an IPC command from `window`; rejects with the command's `IdeError`. */
+  async invoke(cmd: string, args: unknown, window = WINDOW): Promise<unknown> {
     try {
-      return await this.request("invoke", { window: WINDOW, cmd, args });
+      return await this.request("invoke", { window, cmd, args });
     } catch (e) {
       const message = (e as { message?: string }).message ?? String(e);
       try {
