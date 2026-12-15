@@ -1938,3 +1938,82 @@ html[data-os="linux"] .formSettings {
   color: var(--danger);
   white-space: pre-wrap;
 }
+
+.benchCompare {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4) var(--space-1);
+  font-size: var(--fs-ui);
+}
+
+.benchDifferences {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-block-end: var(--space-3);
+  border-block-end: 1px solid var(--border);
+}
+
+.benchWarning {
+  margin: 0;
+  color: var(--warning);
+}
+
+.benchTitle {
+  margin: 0;
+  color: var(--fg-strong);
+  font-family: var(--font-mono);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.benchTable {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.benchTable th,
+.benchTable td {
+  padding: 3px var(--space-2);
+  text-align: start;
+  vertical-align: top;
+}
+
+.benchTable thead th {
+  color: var(--fg-secondary);
+  font-weight: 400;
+  border-block-end: 1px solid var(--border);
+}
+
+.benchTable tbody th {
+  color: var(--fg);
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.benchNumber {
+  text-align: end !important;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.benchText {
+  font-family: var(--font-mono);
+  overflow-wrap: break-word;
+}
+
+.benchNumber[data-better="true"] {
+  color: var(--success);
+}
+
+.benchNumber[data-better="false"] {
+  color: var(--danger);
+}
+
+.benchNote {
+  margin: 0;
+  color: var(--fg-muted);
+  font-size: var(--fs-small);
+}

@@ -64,7 +64,7 @@ import { showApplicationUpdate, useApplicationUpdates } from "./applicationUpdat
 import { isUpdatable } from "./updatePolicies";
 import { useFlutterRunApps } from "@/workbench/flutterRunApps";
 import { canHotReload, hotReload, hotRestart, supportsHotReload } from "./flutterHotReload";
-import { configIcon } from "./configs";
+import { configIcon, formatArgs } from "./configs";
 import { agentName } from "./agentConfig";
 import { archivedAgentSessions, closeAgentArchive } from "./agentRuns";
 import styles from "./Run.module.css";
@@ -517,6 +517,7 @@ function DefaultSessionPanel({ session, showLifecycle = true }: { session: RunSe
                 container={container}
                 running={testsRunning}
                 name={session.config.name}
+                command={formatArgs([session.config.command, ...session.config.args])}
                 selected={selectedTest}
                 onSelect={setSelectedTest}
                 canUpdateSnapshots={(ids) => canUpdateSnapshots(session.id, ids)}

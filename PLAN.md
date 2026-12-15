@@ -14,6 +14,18 @@ OpenIDEA đã có cấu hình Spring Boot, import Maven/Gradle, hỗ trợ `go.w
 | F04 · Go benchmark             | `claude/go-benchmark-compare` | Thêm thao tác ghim một kết quả rồi so hai lần chạy cùng benchmark trong IDE. Hiển thị chênh lệch từ các trường thực tế như ns/op và B/op khi có. Khi tên hoặc cấu hình chạy khác nhau, hiển thị thông tin đó trước khi so.     |
 | F05 · Cấu hình chạy Java và Go | `claude/run-config-duplicate` | Sao chép cấu hình hiện có để đổi tham số, biến môi trường hoặc thư mục chạy. Giữ riêng bản gốc và bản sao. Mở lại dự án và chạy lần lượt để xác nhận mỗi bản dùng đúng giá trị.                                                |
 
+### Trạng thái F01–F05 (đã xong)
+
+| Task | Trạng thái                                                                             | Thao tác trong IDE                                                                                                                                                                                                                  |
+| ---- | -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| F01  | Đã merge — [#12](https://github.com/luutruongtadev/thegreenroom-ide/pull/12)           | **Run › Edit Configurations…** › cấu hình Spring Boot (hoặc Maven `spring-boot:run`, Gradle `bootRun`) › mũi tên cạnh **Active profiles**: bật/tắt profile tìm thấy, **Open Configuration File** mở tệp `application-<profile>`.    |
+| F02  | Đã merge — [#10](https://github.com/luutruongtadev/thegreenroom-ide/pull/10)           | Cây dự án › menu **Project ▾** › **Go Workspace**: mỗi module trong `go.work` là một gốc; mở `go.mod`, chuột phải module để chạy `go test ./...` trong thư mục module.                                                              |
+| F03  | Đã merge — [#11](https://github.com/luutruongtadev/thegreenroom-ide/pull/11)           | **Run Anything** (Ctrl hai lần): tìm goal Maven / task Gradle theo module, hiển thị đường dẫn module khi trùng tên.                                                                                                                 |
+| F04  | Xong trong PR của nhánh `claude/zen-meitner-sdx535`                                    | Cửa sổ Run › cây kết quả test › chuột phải một benchmark Go › **Pin Benchmark Result**; lần chạy sau › **Compare with Pinned Result**: bảng ns/op, B/op, allocs/op, MB/s… kèm % thay đổi; khác tên/lệnh chạy/GOMAXPROCS hiện trước. |
+| F05  | Đã có sẵn trên `main`; thêm e2e `e2e/runConfigDuplicate.spec.ts` trong cùng PR với F04 | **Run › Edit Configurations…** › nút **Copy Configuration** (sao chép sâu, id và tên mới `… (copy)`); sửa tham số, biến môi trường, thư mục chạy của bản sao, bản gốc giữ nguyên sau khi lưu.                                       |
+
+Chưa kiểm trên ứng dụng desktop (Tauri) trong môi trường cloud: đổi profile rồi Run/Debug và mở lại dự án (F01), chạy lần lượt bản gốc/bản sao sau khi mở lại dự án (F05), chạy benchmark Go thật (F04). Các bước này cần một máy có bản build desktop.
+
 Giao **F01 và F02 song song**. F03 và F04 có thể chạy tiếp theo ở hai checkout riêng. Giao F05 sau F01 nếu cùng sửa biểu mẫu cấu hình chạy. Nếu chia sẻ một thành phần, thống nhất người sửa thành phần đó trước.
 
 ## Prompt giao việc
