@@ -13741,7 +13741,6 @@
   "{all} is not available in a remote project.": "{all} 在远程项目中不可用。",
   "{behind} incoming commits": "{behind} 个传入提交",
   "{behind} incoming, {ahead} outgoing commits": "{behind} 个传入提交，{ahead} 个传出提交",
-
   "{branch} has been deleted. {restore}": "{branch} 已删除。{restore}",
   "{catchAll} matches every file of its type: the built-in mappings no longer apply to them.": "{catchAll} 匹配该类型的所有文件：内置映射不再作用于它们。",
   "{chosen} (not found)": "{chosen}（未找到）",
@@ -14265,5 +14264,6 @@
   "Pin Benchmark Result": "固定基准测试结果",
   "Compare with Pinned Result": "与固定结果比较",
   "Benchmark": "基准测试",
-  "Run configuration": "运行配置"
+  "Run configuration": "运行配置",
+  "No language server runs as PID {pid}": "没有以 PID {pid} 运行的语言服务器"
 }

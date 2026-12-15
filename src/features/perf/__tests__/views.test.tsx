@@ -49,7 +49,7 @@ const metrics: AppMetrics = {
 describe("perf views", () => {
   it("renders memory details", () => {
     render(<MemoryDetails metrics={metrics} />);
-    const openidea = screen.getByRole("group", { name: "OpenIDEA" });
+    const openidea = screen.getByRole("group", { name: "Greenroom" });
     expect(openidea.textContent).toContain("360 MB");
     expect(openidea.textContent).toContain("Web content");
     expect(openidea.textContent).toContain("300 MB");
@@ -87,6 +87,42 @@ describe("perf views", () => {
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "End Process jdtls" })));
     expect(calls[0]).toEqual(["end_process", { pid: 20 }]);
     expect(calls.some(([cmd]) => cmd === "app_metrics")).toBe(true);
+    clearMocks();
+  });
+
+  it("restarts a language server from its row", async () => {
+    const calls: [string, unknown][] = [];
+    mockIPC((cmd, args) => {
+      calls.push([cmd, args]);
+      if (cmd === "lsp_servers")
+        return [
+          { id: 7, name: "gopls", root: "/p", languages: ["go"], status: "running", pid: 21 },
+          { id: 8, name: "jdtls", root: "/p", languages: ["java"], status: "running", pid: 20 },
+        ];
+      if (cmd === "lsp_restart") return null;
+      if (cmd === "app_metrics") return metrics;
+    });
+    render(<MemoryDetails metrics={metrics} />);
+    expect(screen.queryByRole("button", { name: "Restart Backend" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Restart codelldb" })).toBeNull();
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Restart jdtls" })));
+    expect(calls.filter(([cmd]) => cmd.startsWith("lsp_"))).toEqual([
+      ["lsp_servers", {}],
+      ["lsp_restart", { server: 8 }],
+    ]);
+    expect(calls.some(([cmd]) => cmd === "app_metrics")).toBe(true);
+    clearMocks();
+  });
+
+  it("reports a row whose process is no longer a language server", async () => {
+    mockIPC((cmd) => {
+      if (cmd === "lsp_servers") return [];
+      if (cmd === "app_metrics") return metrics;
+    });
+    render(<MemoryDetails metrics={metrics} />);
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Restart jdtls" })));
+    expect(usePerf.getState().error).toBe("No language server runs as PID 20");
+    act(() => usePerf.setState({ error: null }));
     clearMocks();
   });
 

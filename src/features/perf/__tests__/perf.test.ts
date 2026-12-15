@@ -191,10 +191,12 @@ describe("memory breakdown", () => {
       pid: 300,
       processes: 2,
       endable: true,
+      restartable: true,
     });
     expect(sections[1]!.cpu).toBe("12%");
     expect(sections[0]!.cpu).toBe("–");
-    expect(sections[0]!.rows.every((r) => !r.endable)).toBe(true);
+    expect(sections[0]!.rows.every((r) => !r.endable && !r.restartable)).toBe(true);
+    expect(sections[2]!.rows.every((r) => r.endable && !r.restartable)).toBe(true);
     expect(memorySections([])).toEqual([]);
   });
 });
