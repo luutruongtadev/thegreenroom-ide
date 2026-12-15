@@ -152,3 +152,12 @@
   color: var(--fg-faint);
   font-size: var(--fs-tiny);
 }
+
+.resourceManager {
+  height: 100%;
+  overflow: auto;
+}
+
+.docked {
+  width: 100%;
+}

@@ -138,6 +138,7 @@ describe("perf views", () => {
 
   it("registers stable action ids", () => {
     expect(perfActions().map((a) => a.id)).toEqual([
+      "perf.showResources",
       "perf.clearCaches",
       "perf.showMemory",
       "perf.toggleMemoryIndicator",

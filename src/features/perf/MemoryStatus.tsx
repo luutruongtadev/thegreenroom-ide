@@ -144,13 +144,27 @@ function ProcessRow({ row }: { row: BreakdownRow }) {
   );
 }
 
-export function MemoryDetails({ metrics: m }: { metrics: AppMetrics }) {
+export function ResourceManager() {
+  const metrics = usePerf((s) => s.metrics);
+  const error = usePerf((s) => s.error);
+  useEffect(() => {
+    if (isTauri()) return startPolling(() => void refreshMetrics(), { intervalMs: METRICS_INTERVAL_MS });
+  }, []);
+  if (!isTauri()) return <T>Process metrics are available in the desktop app.</T>;
+  return (
+    <div className={styles.resourceManager}>
+      {metrics ? <MemoryDetails metrics={metrics} docked /> : (error ?? <T>Loading process metrics…</T>)}
+    </div>
+  );
+}
+
+export function MemoryDetails({ metrics: m, docked = false }: { metrics: AppMetrics; docked?: boolean }) {
   const error = usePerf((s) => s.error);
   const s = m.syntax;
   const summary = summarizeMemory(m);
   const sections = memorySections(m.memory ?? []);
   return (
-    <div className={styles.panel}>
+    <div className={clsx(styles.panel, docked && styles.docked)}>
       <div className={clsx(styles.header, styles.columns)}>
         <span className={styles.groupTitle}>{tx("Memory & Diagnostics")}</span>
         <span className={styles.cpu}>

@@ -61,6 +61,8 @@ Thứ tự đề xuất: **G01 trước** vì G02 và G03 cần số liệu RAM 
 
 Mỗi nhóm có thể chia nhỏ thành nhiều PR. PR thay đổi RAM hoặc tốc độ phải kèm số đo trước/sau trên cùng máy theo bảng bằng chứng trong CLAUDE.md.
 
+**Tiến độ G01.** Dùng Find Action → **Show Resource Manager** để mở bảng theo dõi CPU, bộ nhớ và PID, với thao tác dừng tiến trình và khởi động lại language server từ bảng chẩn đoán hiện có. Việc đối chiếu PSS, đặt giới hạn theo server và cảnh báo vượt ngưỡng còn lại.
+
 ## Đủ tính năng OpenIDE Pro
 
 [PARITY.md](PARITY.md) đối chiếu từng nhóm trong 448 tính năng của [OpenIDE Pro](https://docs.openide.ru/editions/comparison/) với Greenroom, ghi trạng thái **Có / Một phần / Thiếu** và giao thành 20 task P01–P20. Mọi tính năng OpenIDE thu phí đều miễn phí trong Greenroom khi chạy cục bộ.

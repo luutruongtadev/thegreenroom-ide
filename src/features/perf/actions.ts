@@ -1,11 +1,12 @@
 /** Actions of the perf feature. No default shortcuts (keymaps live in platform). */
 import type { Action } from "@/platform/actions";
-import { notifications } from "@/workbench/contributions";
+import { notifications, toolWindowService } from "@/workbench/contributions";
 import { isStatusItemVisible, setStatusWidgetVisible } from "@/workbench/statusBarWidgets";
 import { useProject } from "@/platform/project";
 import { formatSize } from "./format";
 import { MEMORY_WIDGET } from "./MemoryStatus";
 import { clearCaches, refreshMetrics, usePerf } from "./store";
+import { isTauri } from "@/platform/ipc";
 import { tx } from "@/platform/i18n";
 
 function memoryIndicatorShown(): boolean {
@@ -15,6 +16,15 @@ function memoryIndicatorShown(): boolean {
 
 export function perfActions(): Action[] {
   return [
+    {
+      id: "perf.showResources",
+      title: "Show Resource Manager",
+      category: "View",
+      icon: "info",
+      keywords: ["memory", "cpu", "processes", "language servers"],
+      enabled: () => isTauri(),
+      run: () => toolWindowService().show("perf.resources", true),
+    },
     {
       id: "perf.clearCaches",
       title: "Clear Caches",
