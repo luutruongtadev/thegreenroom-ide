@@ -40,6 +40,7 @@ import { installValueEditorActions } from "./valueEditorActions";
 import { registerResultTabActions } from "./resultTabActions";
 import { colorVar, supportsExplain } from "./model";
 import { parseJetbrainsDataSources } from "./jetbrainsDataSources";
+import { registerSpringDataSourceActions } from "./springDataSourceActions";
 import { DB_CONSOLES_ROOT, SQL_LANGUAGE } from "./sqlLanguage";
 import { TABLE_KIND, tableTitle, type TableRef } from "./tableInput";
 import { DIAGRAM_KIND, diagramTitle } from "./erDiagram";
@@ -359,6 +360,7 @@ export function activate(): () => void {
     installCellActions(),
     registerResultTabActions(),
     registerDatabaseTreeActions(),
+    registerSpringDataSourceActions(),
     registerActions([
       {
         id: "db.pluginConnect",
