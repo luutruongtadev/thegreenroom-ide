@@ -338,6 +338,9 @@ describe("catalogs", () => {
     "macOS",
     // GitHub's product name, the title of its tool window.
     "GitHub Actions",
+    // This IDE's own name: the welcome screen and the memory indicator's section.
+    "Greenroom",
+    "The Greenroom IDE",
     "Visual Studio",
     // The version control system's name, and a property name as a field's placeholder.
     "Subversion",
