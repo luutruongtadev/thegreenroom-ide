@@ -252,6 +252,7 @@ class Tree:
     def memory(self) -> dict:
         """Summed memory of the live tree. RSS double-counts shared pages, USS leaves them out."""
         rss = uss = pss = 0
+        complete_pss = OS == "linux"
         by_name: dict[str, int] = collections.Counter()
         count = 0
         for p in self.alive():
@@ -262,10 +263,14 @@ class Tree:
             count += 1
             rss += full.rss
             uss += full.uss
-            pss += getattr(full, "pss", 0)
+            if valid_number(getattr(full, "pss", None)):
+                pss += full.pss
+            else:
+                complete_pss = False
             by_name[p.name()] += full.uss
         out = {"rss_mb": rss / MB, "uss_mb": uss / MB, "procs": count}
-        if OS == "linux":
+        # Leave PSS missing for validation if even one live process lacks a reading.
+        if complete_pss and count:
             out["pss_mb"] = pss / MB
         out["uss_by_process_mb"] = {k: round(v / MB, 1) for k, v in by_name.most_common()}
         return out
