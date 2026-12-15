@@ -7449,5 +7449,11 @@
   "GOMAXPROCS": "GOMAXPROCS",
   "Samples": "Samples",
   "Current": "Current",
-  "No language server runs as PID {pid}": "No language server runs as PID {pid}"
+  "No language server runs as PID {pid}": "No language server runs as PID {pid}",
+  "Add Go Dependency…": "Add Go Dependency…",
+  "Add Go Dependency": "Add Go Dependency",
+  "Upgrade Go Dependencies": "Upgrade Go Dependencies",
+  "A module path such as example.com/module, optionally with @version, @latest or @none to remove it": "A module path, optionally with @version, @latest or @none to remove it",
+  "Enter a module path": "Enter a module path",
+  "A module path has no spaces": "A module path has no spaces"
 }

@@ -31,7 +31,9 @@ The GOROOT list shows the SDKs the IDE finds: the `go` on `PATH`, `/usr/local/go
 
 **Settings › Languages & Frameworks › Go Modules** has **Enable vendoring support automatically** and fields for `GOPROXY`, `GOPRIVATE`, `GOFLAGS`, `GONOPROXY`, `GONOSUMDB`, `GOSUMDB`, `GOMODCACHE`, `GOTOOLCHAIN` and `GOWORK`. Empty fields inherit the environment. The values are passed to gopls and to `go` commands.
 
-Right-click a `go.mod` (in the Project view, an editor tab or the editor) for **Go Mod Tidy** and **Download Go Modules**; right-click a `go.work` for **Sync Go Workspace** and **Add Directory to Go Workspace…**. A `.go` file offers **Go Generate File** and **Go Generate Package**.
+Right-click a `go.mod` (in the Project view, an editor tab or the editor) for **Go Mod Tidy**, **Download Go Modules**, **Add Go Dependency…** and **Upgrade Go Dependencies**; right-click a `go.work` for **Sync Go Workspace** and **Add Directory to Go Workspace…**. A `.go` file offers **Go Generate File** and **Go Generate Package**.
+
+**Add Go Dependency…** runs `go get` in the module's directory with the module you type: `example.com/m`, `example.com/m@v1.2.3`, `@latest`, or `@none` to remove it. **Upgrade Go Dependencies** runs `go get -u ./...`, which raises every dependency of the module's packages to its latest minor or patch version. Both change `go.mod` and `go.sum`; review them in the Commit tool window, and run **Go Mod Tidy** afterwards to drop what is no longer needed.
 
 With a `go.work` at the project root, choose **Go Workspace** in the Project view's pane menu (**Project ▾**) to list only the workspace modules, each as a root with its module path beside it. Expand a module to open its `go.mod`; right-click the module to run `go test ./...` in that module's folder.
 

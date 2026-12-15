@@ -14267,5 +14267,11 @@
   "Run configuration": "运行配置",
   "No language server runs as PID {pid}": "没有以 PID {pid} 运行的语言服务器",
   "Greenroom": "Greenroom",
-  "The Greenroom IDE": "The Greenroom IDE"
+  "The Greenroom IDE": "The Greenroom IDE",
+  "Add Go Dependency…": "添加 Go 依赖…",
+  "Add Go Dependency": "添加 Go 依赖",
+  "Upgrade Go Dependencies": "升级 Go 依赖",
+  "A module path such as example.com/module, optionally with @version, @latest or @none to remove it": "模块路径（如 example.com/module），可带 @版本、@latest，或用 @none 移除该依赖",
+  "Enter a module path": "请输入模块路径",
+  "A module path has no spaces": "模块路径不能包含空格"
 }

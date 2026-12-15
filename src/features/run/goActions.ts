@@ -7,22 +7,46 @@ import { goGenerateConfig, goGenerateMenu } from "./goGenerate";
 import { invalidateGoModules, loadGoModules } from "./goModules";
 import { loadConfigs, startRun, useRun } from "./store";
 
-export type GoModuleOperation = "tidy" | "download" | "sync" | "use";
+export type GoModuleOperation = "tidy" | "download" | "get" | "upgrade" | "sync" | "use";
 const ACTIONS = {
   tidy: { id: "go.mod.tidy", title: "Go Mod Tidy" },
+  get: { id: "go.mod.get", title: "Add Go Dependency…" },
+  upgrade: { id: "go.mod.upgrade", title: "Upgrade Go Dependencies" },
   download: { id: "go.mod.download", title: "Download Go Modules", icon: "project-go" },
   sync: { id: "go.work.sync", title: "Sync Go Workspace" },
   use: { id: "go.work.use", title: "Add Directory to Go Workspace…" },
 } as const;
 
-export function goModuleCommand(operation: GoModuleOperation, path: string, directory?: string): RunConfig | null {
-  const module = operation === "tidy" || operation === "download";
-  if (!path.endsWith(module ? "/go.mod" : "/go.work") || path.includes("\0")) return null;
-  if (operation === "use" && (!directory?.trim() || directory.includes("\0"))) return null;
-  const args = [module ? "mod" : "work", operation, ...(operation === "use" ? ["--", directory!] : [])];
+function goArgs(operation: GoModuleOperation, input: string): string[] {
+  switch (operation) {
+    case "get":
+      return ["get", "--", input];
+    case "upgrade":
+      return ["get", "-u", "./..."];
+    case "use":
+      return ["work", "use", "--", input];
+    case "sync":
+      return ["work", "sync"];
+    default:
+      return ["mod", operation];
+  }
+}
+
+/**
+ * The `go` command of a module operation on the selected `go.mod` / `go.work`. `input` is the
+ * directory of `go work use` or the module query of `go get` (`example.com/m@v1.2.3`).
+ */
+export function goModuleCommand(operation: GoModuleOperation, path: string, input?: string): RunConfig | null {
+  const workspace = operation === "sync" || operation === "use";
+  if (!path.endsWith(workspace ? "/go.work" : "/go.mod") || path.includes("\0")) return null;
+  const needsInput = operation === "use" || operation === "get";
+  const value = input?.trim() ?? "";
+  if (needsInput && (!value || value.includes("\0"))) return null;
+  if (operation === "get" && /\s/.test(value)) return null;
+  const args = goArgs(operation, operation === "use" ? input! : value);
   return {
     id: `go:${operation}:${path}`,
-    name: `go ${args.slice(0, 2).join(" ")}`,
+    name: `go ${args.filter((a) => a !== "--").join(" ")}`,
     kind: "go",
     command: "go",
     args,
@@ -38,7 +62,7 @@ export function goModuleCommand(operation: GoModuleOperation, path: string, dire
 export function goModuleMenu(ctx: MenuGroupContext) {
   const path = ctx.paths.length === 1 ? ctx.paths[0]! : "";
   const operations: GoModuleOperation[] = path.endsWith("/go.mod")
-    ? ["tidy"]
+    ? ["tidy", "get", "upgrade"]
     : path.endsWith("/go.work")
       ? ["sync", "use"]
       : [];
@@ -52,25 +76,38 @@ export function registerGoActions(): () => void {
       category: "Go",
       when: "projectOpen",
       run: async ({ arg }: { arg?: unknown }) => {
-        const params = arg && typeof arg === "object" ? (arg as { path?: string; directory?: string }) : {};
+        const params =
+          arg && typeof arg === "object" ? (arg as { path?: string; directory?: string; module?: string }) : {};
         const path =
           typeof arg === "string"
             ? arg
             : typeof params.path === "string"
               ? params.path
               : (maybeEditorService()?.activePath() ?? "");
-        let directory = typeof params.directory === "string" ? params.directory : undefined;
-        if (operation === "use" && !directory) {
-          directory =
+        let input = typeof params.directory === "string" ? params.directory : undefined;
+        if (operation === "get" && typeof params.module === "string") input = params.module;
+        if (operation === "use" && !input) {
+          input =
             (await promptInput({
               title: "Add Directory to Go Workspace",
               label: "Module directory",
               initial: "./",
               hint: "Path relative to go.work, or an absolute directory containing go.mod",
             })) ?? undefined;
-          if (!directory) return;
+          if (!input) return;
         }
-        const config = goModuleCommand(operation as GoModuleOperation, path, directory);
+        if (operation === "get" && !input) {
+          input =
+            (await promptInput({
+              title: "Add Go Dependency",
+              label: "Module",
+              hint: "A module path such as example.com/module, optionally with @version, @latest or @none to remove it",
+              validate: (value) =>
+                !value.trim() ? "Enter a module path" : /\s/.test(value.trim()) ? "A module path has no spaces" : null,
+            })) ?? undefined;
+          if (!input) return;
+        }
+        const config = goModuleCommand(operation as GoModuleOperation, path, input);
         if (!config) return;
         const root = useProject.getState().project?.root;
         await startRun(config, undefined, undefined, {
