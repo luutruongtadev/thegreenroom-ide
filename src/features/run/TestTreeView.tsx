@@ -26,6 +26,8 @@ import {
   type TestStatus,
 } from "./testing";
 import { nodeComparison } from "./testing/comparison";
+import { benchmarkComparisonTexts, benchmarkResult, pinBenchmark, pinnedBenchmark } from "./testing/goBenchmark";
+import { notifications } from "@/workbench/contributions";
 import { TEST_TREE_FOCUS, testTree } from "./testTree";
 import { AUTO_TEST_DELAYS, autoTestDelay, setAutoTestDelay } from "./autoRerun";
 import { ExportTestResultsDialog } from "./ExportTestResultsDialog";
@@ -90,6 +92,20 @@ export function showTestDiff(node: TestNode): boolean {
     title: tx`Comparison Failure: ${node.name}`,
     left: { text: c.expected, label: c.labels?.expected ?? "Expected" },
     right: { text: c.actual, label: c.labels?.actual ?? "Actual" },
+  });
+  return true;
+}
+
+/** Pinned on the left, this run on the right, with each unit's change. */
+export function compareWithPinnedBenchmark(current: NonNullable<ReturnType<typeof benchmarkResult>>): boolean {
+  const pinned = pinnedBenchmark();
+  if (!pinned) return false;
+  const { left, right } = benchmarkComparisonTexts(pinned, current);
+  void executeAction("diff.compareTexts", {
+    path: `${current.name}.bench.txt`,
+    title: tx`Benchmark Comparison: ${current.name}`,
+    left: { text: left, label: "Pinned" },
+    right: { text: right, label: "Current" },
   });
   return true;
 }
@@ -236,6 +252,8 @@ export function TestTreeView({
   canRunTests,
   rerunAutomatically,
 }: TestTreeViewProps) {
+  // The context menu's `name` is the selection's; benchmark results record the configuration's.
+  const runName = name;
   const [filters, setFilters] = useState(loadTestFilters);
   const {
     showPassed,
@@ -320,6 +338,30 @@ export function TestTreeView({
       }
       if (ids.length === 1 && nodeStatus(node) === "failed" && nodeComparison(node))
         items.push({ label: "Show Diff", icon: "diff", run: () => void showTestDiff(node) });
+      const benchmark =
+        ids.length === 1 ? benchmarkResult(node, results.get(node.path[0] ?? "")?.output ?? [], runName) : null;
+      if (benchmark) {
+        items.push(
+          {
+            label: "Pin Benchmark Result",
+            icon: "pin",
+            run: () => {
+              pinBenchmark(benchmark);
+              notifications().notify({
+                level: "info",
+                title: tx`Pinned ${benchmark.name}`,
+                key: "run.benchmarkPin",
+              });
+            },
+          },
+          {
+            label: "Compare with Pinned Benchmark",
+            icon: "diff",
+            disabled: !pinnedBenchmark(),
+            run: () => void compareWithPinnedBenchmark(benchmark),
+          },
+        );
+      }
       if (onUpdateSnapshots && canUpdateSnapshots?.(ids))
         items.push({ label: "Update Snapshot", icon: "rerun", run: () => onUpdateSnapshots(ids) });
       if (ids.length === 1 && !node.children.length && nodeStatus(node) === "failed" && getAction(DIAGNOSE))

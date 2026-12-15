@@ -13741,7 +13741,6 @@
   "{all} is not available in a remote project.": "{all} 在远程项目中不可用。",
   "{behind} incoming commits": "{behind} 个传入提交",
   "{behind} incoming, {ahead} outgoing commits": "{behind} 个传入提交，{ahead} 个传出提交",
-
   "{branch} has been deleted. {restore}": "{branch} 已删除。{restore}",
   "{catchAll} matches every file of its type: the built-in mappings no longer apply to them.": "{catchAll} 匹配该类型的所有文件：内置映射不再作用于它们。",
   "{chosen} (not found)": "{chosen}（未找到）",
@@ -14251,5 +14250,14 @@
   "Disabled for project": "此项目已禁用",
   "Markdown preview could not be loaded.": "Markdown 预览加载失败。",
   "Choose {label}": "选择{label}",
-  "No profiles found": "未找到 profile"
+  "No profiles found": "未找到 profile",
+  "Pin Benchmark Result": "固定基准测试结果",
+  "Compare with Pinned Benchmark": "与固定的基准测试结果比较",
+  "Pinned {name}": "已固定 {name}",
+  "Benchmark Comparison: {name}": "基准测试比较：{name}",
+  "Different benchmarks: {from} and {to}": "基准测试不同：{from} 和 {to}",
+  "Different run configurations: {from} and {to}": "运行配置不同：{from} 和 {to}",
+  "Different GOMAXPROCS: {from} and {to}": "GOMAXPROCS 不同：{from} 和 {to}",
+  "Run configuration: {config}": "运行配置：{config}",
+  "Samples: {samples}": "样本数：{samples}"
 }

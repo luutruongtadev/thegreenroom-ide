@@ -83,6 +83,35 @@ describe("config merge / override", () => {
     expect(userConfigs(list).map((c) => c.id)).toEqual([copy.id]);
   });
 
+  it("a copy keeps its own arguments, environment and working directory", () => {
+    const original = cfg({
+      id: "user:go",
+      name: "Go run",
+      kind: "shell",
+      args: ["run", ".", "-port", "8080"],
+      env: { MODE: "dev" },
+      cwd: "/p/api",
+      detected: false,
+    });
+    let list = upsertConfig([], original);
+    const copy = duplicateConfig(original, list);
+    copy.args.push("-v");
+    copy.env.MODE = "prod";
+    list = upsertConfig(list, { ...copy, cwd: "/p/worker" });
+    const saved = userConfigs(list);
+    expect(saved.find((c) => c.id === original.id)).toMatchObject({
+      args: ["run", ".", "-port", "8080"],
+      env: { MODE: "dev" },
+      cwd: "/p/api",
+    });
+    expect(saved.find((c) => c.id === copy.id)).toMatchObject({
+      name: "Go run (copy)",
+      args: ["run", ".", "-port", "8080", "-v"],
+      env: { MODE: "prod" },
+      cwd: "/p/worker",
+    });
+  });
+
   it("groups by kind in order", () => {
     const groups = groupConfigs([
       cfg({ id: "a", kind: "npm" }),
