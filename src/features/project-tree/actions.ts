@@ -143,8 +143,10 @@ export function selectInProjectView(path?: string | null, focus = true, expand =
  * menu groups), the navigation bar, Finder / Explorer and the terminal.
  */
 export function selectInTargets(path: string): MenuItem[] {
-  const { unity } = useProjectTree.getState();
-  const views: MenuItem[] = VIEW_MODES.filter(([mode]) => mode !== "unity" || unity).map(([mode, label]) => ({
+  const { unity, goModules } = useProjectTree.getState();
+  const views: MenuItem[] = VIEW_MODES.filter(
+    ([mode]) => (mode !== "unity" || unity) && (mode !== "goWorkspace" || goModules),
+  ).map(([mode, label]) => ({
     label,
     disabled: !modeShows(path, mode),
     run: () => {

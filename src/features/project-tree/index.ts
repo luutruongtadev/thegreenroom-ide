@@ -36,6 +36,7 @@ import { projectItemMenuItems } from "./itemMenu";
 import { AddLibraryDialogHost } from "./AddLibraryDialog";
 import { mavenExternalRoots } from "./mavenRoots";
 import { gradleModuleGroups } from "./moduleGroups";
+import { loadGoWorkspace } from "./goWorkspace";
 import { FileRefactorDialogHost } from "./FileRefactorDialogs";
 import { NewPopupHost } from "./NewPopup";
 import { RefactoringPreviewHost } from "./RefactoringPreview";
@@ -57,6 +58,7 @@ import {
   reloadUnavailableRoots,
   setChangedFiles,
   setOpenFiles,
+  setGoModules,
   setScopeFiles,
   setViewMode,
   startProjectViewPanes,
@@ -90,6 +92,20 @@ export function activate(): () => void {
     }
   };
   sync();
+  // Go Workspace pane: the modules of go.work, read on open and when go.work or a go.mod changes.
+  let goWorkTimer: ReturnType<typeof setTimeout> | undefined;
+  let goWorkGeneration = 0;
+  const syncGoWorkspace = () => {
+    clearTimeout(goWorkTimer);
+    const generation = ++goWorkGeneration;
+    const root = useProject.getState().project?.root;
+    if (!root) return;
+    if (!isTauri()) return setGoModules(root, null);
+    void loadGoWorkspace(root, (path) => call(commands.fsReadText(path))).then((modules) => {
+      if (generation === goWorkGeneration) setGoModules(root, modules);
+    });
+  };
+  syncGoWorkspace();
   const unsubProject = useProject.subscribe((s, prev) => {
     if (s.project?.root !== prev.project?.root) {
       unityGeneration++;
@@ -97,6 +113,18 @@ export function activate(): () => void {
       clearLibraryProbeCache();
     }
     if (s.project !== prev.project) sync();
+    if (s.project?.root !== prev.project?.root) syncGoWorkspace();
+  });
+  const unsubGoWork = onIdeEvent("fsChanged", (e) => {
+    const root = useProject.getState().project?.root;
+    if (!root) return;
+    // A git-ignored go.work is reported as a change of its folder.
+    const relevant = [...e.created, ...e.modified, ...e.removed].some(
+      (p) => p === root || p === `${root}/go.work` || (p.startsWith(`${root}/`) && p.endsWith("/go.mod")),
+    );
+    if (!relevant) return;
+    clearTimeout(goWorkTimer);
+    goWorkTimer = setTimeout(syncGoWorkspace, 300);
   });
   // Unity regenerates these files, and its packages change, while the IDE stays open. Refresh only metadata,
   // retaining the current settings and ignoring replies from a previous project.
@@ -338,6 +366,9 @@ export function activate(): () => void {
       clearTimeout(unityTimer);
       unityGeneration++;
       unsubUnity();
+      unsubGoWork();
+      clearTimeout(goWorkTimer);
+      goWorkGeneration++;
       unsubUnityIgnored();
     },
     () => clearTimeout(openTimer),

@@ -8,11 +8,14 @@ import { buildToolProjectDirectory } from "@/platform/buildModel";
 import { useProject } from "@/platform/project";
 import type { RunAnythingItem, RunAnythingProvider } from "@/workbench/contributions";
 import {
+  filterModuleTasks,
   goalCompletions,
   gradleProjectKey,
   gradleTaskConfig,
   gradleProjectForKey,
+  gradleTaskPath,
   mavenGoalConfig,
+  moduleTasks,
   parseGoalLine,
   parseTaskLine,
   taskCompletions,
@@ -116,13 +119,51 @@ function completions(tool: BuildTool, rest: string) {
   return selected ? taskCompletions(rest, selected.build, readHistory("gradle")) : [];
 }
 
+/**
+ * Goals and tasks of every module for a query that is not a `mvn` / `gradle` line (`test`, `api test`):
+ * each row names its module's folder, and runs in that module.
+ */
+export function moduleTaskItems(query: string): RunAnythingItem[] {
+  if (query.trim().length < 2) return [];
+  const { model, settings } = useBuild.getState();
+  if (!model?.maven && !model?.gradle?.length) return [];
+  return filterModuleTasks(moduleTasks(model), query)
+    .slice(0, 50)
+    .map((t): RunAnythingItem => {
+      const maven = t.tool === "maven";
+      const label = maven ? `mvn ${t.task}` : `gradle ${gradleTaskPath(t.project, t.task)}`;
+      const folder = t.path.slice(t.path.lastIndexOf("/") + 1);
+      return {
+        key: `m:${maven ? t.project.pom : t.build.dir}:${t.project.dir}:${label}`,
+        label,
+        // The root module by name, others by folder (and name, when it differs).
+        detail:
+          t.path === "."
+            ? t.module
+            : t.module === folder || t.module === `:${folder}`
+              ? t.path
+              : `${t.module} · ${t.path}`,
+        group: maven
+          ? { id: "maven-modules", label: "Maven Goals in Modules" }
+          : { id: "gradle-modules", label: "Gradle Tasks in Modules" },
+        icon: maven ? "file-maven" : "file-gradle",
+        // The typed line would run in the tool window's project, not this module.
+        addToHistory: false,
+        run: () =>
+          t.tool === "maven"
+            ? runConfig(mavenGoalConfig(t.project, [t.task], model.maven!, settings.maven), "run", true)
+            : runConfig(gradleTaskConfig(t.build, t.project, [t.task], settings.gradle), "run"),
+      };
+    });
+}
+
 export const buildToolsRunAnything: RunAnythingProvider = {
   id: "build-tools",
   group: "Build Tools",
   order: 20,
   items(query) {
     const tool = lineTool(query);
-    if (!tool) return [];
+    if (!tool) return moduleTaskItems(query);
     const head = /^\S+\s*/.exec(query)![0];
     return completions(tool, query.slice(head.length))
       .slice(0, 50)
