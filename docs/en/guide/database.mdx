@@ -65,6 +65,8 @@ Click **+** in the Database tool window (or press `⌘N` / `Alt+Insert` there) a
 - **Data Source from URL…** to paste a URL such as `postgresql://user@localhost:5432/db`. Schemes like `mysql://`, `mariadb://`, `sqlserver://`, `oracle://`, `clickhouse://`, `sqlite:path` and `jdbc:` URLs are accepted.
 - **Import from Clipboard** to read a connection URL from the clipboard.
 
+In a Spring Boot project, right-click an `application*.properties` or `application*.yml` file (in the Project view, an editor tab or the editor) and choose **Add Data Source from Spring Config**. The data source dialog opens filled in from `spring.datasource.url`, `username` and `password` (also their `hikari` forms). A placeholder such as `${DB_URL:jdbc:postgresql://localhost/app}` uses its default; one without a default is left out. In YAML only the first document is read, the one that applies without a profile. Check the fields, then save.
+
 The data source dialog has a name, an optional **Color:** (tints the tree and console tabs), **Global** (make it available in all projects) and a comment, then these tabs:
 
 <AccordionGroup>

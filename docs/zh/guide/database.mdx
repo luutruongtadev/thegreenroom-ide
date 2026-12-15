@@ -65,6 +65,8 @@ DuckDB 的各个控制台共享同一个数据库，包括内存数据库。SQLi
 - **从 URL 创建数据源…**：粘贴 `postgresql://user@localhost:5432/db` 这样的 URL。也接受 `mysql://`、`mariadb://`、`sqlserver://`、`oracle://`、`clickhouse://`、`sqlite:path` 以及 `jdbc:` 开头的 URL。
 - **从剪贴板导入**：从剪贴板读取连接 URL。
 
+在 Spring Boot 项目中，右键 `application*.properties` 或 `application*.yml` 文件（在项目视图、编辑器标签页或编辑器中）并选择 **从 Spring 配置添加数据源**。数据源对话框会根据 `spring.datasource.url`、`username` 和 `password`（以及对应的 `hikari` 写法）预先填好。`${DB_URL:jdbc:postgresql://localhost/app}` 这样的占位符取其默认值，没有默认值的则不填。YAML 文件只读取第一个文档，即不依赖 profile 的部分。检查各字段后保存即可。
+
 数据源对话框顶部有名称、可选的 **颜色：**（给树节点和控制台标签上色）、**全局**（在所有项目中可用）和注释，下面是这些标签页：
 
 <AccordionGroup>
