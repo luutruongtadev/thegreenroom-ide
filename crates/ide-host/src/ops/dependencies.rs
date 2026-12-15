@@ -3,8 +3,8 @@ use crate::Host;
 use ide_command::command;
 use ide_core::{CancellationToken, DocId, IdeError, IdeResult, RequestId};
 use ide_workspace::dependencies::{
-    DependencyVersionSource, DependencyVersions, PythonRequirements, UnsatisfiedRequirement, cargo, go, maven, npm,
-    pypi, python,
+    DependencyVersionSource, DependencyVersions, PythonRequirements, UnsatisfiedRequirement, cargo, go,
+    go::GoModuleRequirement, maven, npm, pypi, python,
 };
 use std::collections::BTreeMap;
 use std::hash::{DefaultHasher, Hash, Hasher};
@@ -144,13 +144,7 @@ impl DependencyVersionSource for GoModules {
     }
 
     fn fetch(&self, package: &str, cancel: &CancellationToken) -> IdeResult<Vec<String>> {
-        let search = self
-            .env
-            .get("PATH")
-            .map(std::ffi::OsString::from)
-            .unwrap_or_else(|| ide_core::tool_path::search_path_in(&self.root));
-        let go = ide_core::tool_path::find_command("go", &search, &self.root)
-            .ok_or_else(|| IdeError::unavailable("Go SDK is unavailable"))?;
+        let (go, search) = self.go()?;
         // A partially edited go.mod is often invalid. Query outside it while
         // keeping the SDK and proxy/private module configuration.
         let dir = tempfile::tempdir()?;
@@ -178,6 +172,27 @@ impl DependencyVersionSource for GoModules {
     }
 }
 
+impl GoModules {
+    fn go(&self) -> IdeResult<(PathBuf, std::ffi::OsString)> {
+        let search = self
+            .env
+            .get("PATH")
+            .map(std::ffi::OsString::from)
+            .unwrap_or_else(|| ide_core::tool_path::search_path_in(&self.root));
+        let go = ide_core::tool_path::find_command("go", &search, &self.root)
+            .ok_or_else(|| IdeError::unavailable("Go SDK is unavailable"))?;
+        Ok((go, search))
+    }
+
+    /// `go mod graph` in the module directory `dir`, with the project's Go environment.
+    fn module_graph(&self, dir: &Path, cancel: &CancellationToken) -> IdeResult<Vec<GoModuleRequirement>> {
+        let (go, search) = self.go()?;
+        let mut cmd = Command::new(go);
+        cmd.current_dir(dir).env("PATH", search).envs(&self.env).env("GIT_TERMINAL_PROMPT", "0").args(["mod", "graph"]);
+        Ok(go::module_graph(&ide_tools::run_streamed(cmd, cancel, &|_| {})?))
+    }
+}
+
 #[cfg(all(test, unix))]
 #[path = "dependencies/go_tests.rs"]
 mod go_tests;
@@ -198,6 +213,33 @@ fn go_source(project: &crate::Project, config_dir: &Path, path: &Path) -> IdeRes
     let mut env = BTreeMap::new();
     ide_sdk::go::configure_environment(&root, &settings, &mut env);
     Ok(GoModules { root, env })
+}
+
+/// The module requirement graph (`go mod graph`) of the module whose `go.mod` is `path`.
+#[command(trust = trusted)]
+pub async fn go_mod_graph(
+    host: &Host,
+    window: &str,
+    path: String,
+    request: RequestId,
+) -> IdeResult<Vec<GoModuleRequirement>> {
+    let project = host.project(window)?;
+    let config_dir = host.config_dir.clone();
+    let cancel = host.begin_project_read_request(window, request);
+    let result = host
+        .blocking(move || {
+            let path = PathBuf::from(path);
+            let dir = match path.parent() {
+                Some(dir) if path.file_name().is_some_and(|name| name == "go.mod") && path.is_file() => dir,
+                _ => return Err(IdeError::invalid("not a go.mod file")),
+            };
+            // `go` may run the project's toolchain directive and fetch modules.
+            project.require_trust()?;
+            go_source(&project, &config_dir, &path)?.module_graph(dir, &cancel)
+        })
+        .await;
+    host.end_request(request);
+    result
 }
 
 #[command(trust = trusted)]
@@ -500,4 +542,4 @@ mod tests {
     }
 }
 
-ide_command::domain!(dependencies: dependency_versions, python_requirements, pypi_package, pypi_search);
+ide_command::domain!(dependencies: dependency_versions, go_mod_graph, python_requirements, pypi_package, pypi_search);

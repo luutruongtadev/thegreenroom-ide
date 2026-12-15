@@ -1,4 +1,15 @@
 use super::ManifestDependency;
+use serde::{Deserialize, Serialize};
+use specta::Type;
+
+/// One edge of `go mod graph`: `from` requires `to`. Both are `path@version`, except the main
+/// module (and workspace modules), which has no version.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct GoModuleRequirement {
+    pub from: String,
+    pub to: String,
+}
 
 fn module_path(path: &str) -> bool {
     let Some(domain) = path.split('/').next() else { return false };
@@ -67,6 +78,22 @@ pub fn listed_versions(output: &str) -> Vec<String> {
         .collect()
 }
 
+/// The requirements `go mod graph` printed, skipping its other output (`go: downloading …`).
+pub fn module_graph(output: &str) -> Vec<GoModuleRequirement> {
+    output
+        .lines()
+        .filter_map(|line| {
+            let mut parts = line.split_ascii_whitespace();
+            let (from, to) = (parts.next()?, parts.next()?);
+            let versioned =
+                |node: &str| node.split_once('@').is_some_and(|(path, v)| module_path(path) && v.starts_with('v'));
+            let module = |node: &str| versioned(node) || !node.contains('@') && !node.contains(':');
+            (parts.next().is_none() && module(from) && versioned(to))
+                .then(|| GoModuleRequirement { from: from.to_owned(), to: to.to_owned() })
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -113,6 +140,25 @@ mod tests {
         assert_eq!(
             listed_versions("go: notice\nv1.9.0\nv1.10.0-rc.1\nv2.0.0+incompatible\n"),
             ["v2.0.0+incompatible", "v1.10.0-rc.1", "v1.9.0"]
+        );
+    }
+
+    #[test]
+    fn reads_the_requirements_of_go_mod_graph() {
+        let output = "go: downloading golang.org/x/text v0.3.0\n\
+example.com/app golang.org/x/text@v0.14.0\n\
+example.com/app github.com/Org/Lib/v2@v2.1.0\n\
+github.com/Org/Lib/v2@v2.1.0 golang.org/x/text@v0.3.0\n\
+go@1.22 toolchain@go1.22.0\n\
+broken line here\n";
+        let edge = |from: &str, to: &str| GoModuleRequirement { from: from.into(), to: to.into() };
+        assert_eq!(
+            module_graph(output),
+            [
+                edge("example.com/app", "golang.org/x/text@v0.14.0"),
+                edge("example.com/app", "github.com/Org/Lib/v2@v2.1.0"),
+                edge("github.com/Org/Lib/v2@v2.1.0", "golang.org/x/text@v0.3.0"),
+            ]
         );
     }
 }
