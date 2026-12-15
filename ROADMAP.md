@@ -25,7 +25,27 @@ Trang [OpenIDEA](https://openidea.sh/en) dẫn tới [l0ng-ai/openidea](https://
 
 [OpenIDEA công bố](https://github.com/l0ng-ai/openidea/blob/cc2a820/docs/en/index.mdx) 169 MB so với 2.011 MB cho IntelliJ trên freqtrade (Python, cache nóng, trung vị 5 lần). [Nhóm java-analyzer](https://github.com/l0ng-ai/java-analyzer/blob/main/docs/measurements.md) đo đỉnh riêng của analysis-stats trên JDK 25 là 352 MB với spring-petclinic và 766 MB với pig. Các số đo này có phạm vi khác nhau. Cần đo lại toàn bộ IDE khi làm việc với Java và Go.
 
-#### Lần chạy thử desktop Linux
+#### So sánh hai bản build Linux amd64
+
+Đã cài và mở cả hai gói 0.1.60 trên Debian 13 với Xvfb 1440×900, Openbox và WebKitGTK 2.54.3. Bản tối ưu dùng mã nguồn [4c1a5929d](https://github.com/luutruongtadev/thegreenroom-ide/commit/4c1a5929d), Rust 1.100.1 và frontend đã build. Cả hai đều tắt LTO và loại bỏ symbol. Gói Debian giảm từ 126,06 xuống 111,72 MiB.
+
+| Kịch bản              | PSS cũ (MiB) | PSS mới (MiB) |  Giảm |
+| --------------------- | -----------: | ------------: | ----: |
+| Màn hình chào         |        703,7 |         591,5 | 15,9% |
+| Go · store.go         |      1.049,5 |         816,4 | 22,2% |
+| Java · OrderBook.java |        907,4 |         767,6 | 15,4% |
+
+Mỗi bản chạy một lượt theo thứ tự trong bảng, đóng ứng dụng giữa các lần mở. Đo tổng PSS của cây tiến trình 60 giây sau khi tiêu đề cửa sổ khớp với màn hình hoặc tệp cần mở. Hai bản dùng chung cache và dự án mẫu. Lượt cũ chạy trong lúc biên dịch bản mới. Riêng gopls giảm từ 188,3 xuống 92,0 MiB dù dùng cùng phiên bản. Cần lặp lại trên máy nhàn rỗi để tách ảnh hưởng của cache và tải hệ thống khỏi tác động của trình biên dịch.
+
+Sau khi build frontend, dùng lệnh sau để tái tạo cấu hình Rust của bản tối ưu thử nghiệm. Bản cũ dùng `opt-level=0` và 64 codegen units.
+
+```sh
+cargo build --locked --release -j 4 -p openidea --bin openidea --features tauri/custom-protocol \
+  --config profile.release.opt-level=1 --config profile.release.lto=false \
+  --config profile.release.codegen-units=32
+```
+
+#### Lần chạy thử desktop Linux ban đầu
 
 Đã cài gói Debian amd64 0.1.60 trong Debian 13 với Xvfb, Openbox và WebKitGTK 2.54.3. Bản thử dùng phiên bản kế thừa từ upstream, Rust 1.100.1 với profile release, opt-level 0, tắt LTO, 64 codegen units và loại bỏ symbol sau khi build. Mỗi dòng là một lần lấy mẫu PSS (MiB) của cây tiến trình sau 60 giây theo dõi. Dự án mẫu nhỏ, cache đã qua sử dụng. Cần đo lại bản tối ưu trên dự án thực tế trước khi so sánh với IntelliJ.
 
