@@ -5012,6 +5012,11 @@
   "Rules & Instructions": "Rules & Instructions",
   "Rules & Memory": "Rules & Memory",
   "Rules and memory views": "Rules and memory views",
+  "Run Benchmark with Options…": "Run Benchmark with Options…",
+  "Run Benchmark with Options": "Run Benchmark with Options",
+  "Benchmark flags": "Benchmark flags",
+  "Any of -count=N, -benchmem, -benchtime=1s or 100x, -cpu=1,2,4": "Any of -count=N, -benchmem, -benchtime=1s or 100x, -cpu=1,2,4",
+  "Use -count=N, -benchmem, -benchtime=… or -cpu=…": "Use -count=N, -benchmem, -benchtime=… or -cpu=…",
   "Run '{command}' in '{rel}' to install them.": "Run '{command}' in '{rel}' to install them.",
   "Run '{command}' to install them.": "Run '{command}' to install them.",
   "Run '{name}' with Fuzzing": "Run '{name}' with Fuzzing",
@@ -7449,10 +7454,5 @@
   "GOMAXPROCS": "GOMAXPROCS",
   "Samples": "Samples",
   "Current": "Current",
-  "No language server runs as PID {pid}": "No language server runs as PID {pid}",
-  "Run Benchmark with Options…": "Run Benchmark with Options…",
-  "Run Benchmark with Options": "Run Benchmark with Options",
-  "Benchmark flags": "Benchmark flags",
-  "Any of -count=N, -benchmem, -benchtime=1s or 100x, -cpu=1,2,4": "Any of -count=N, -benchmem, -benchtime=1s or 100x, -cpu=1,2,4",
-  "Use -count=N, -benchmem, -benchtime=… or -cpu=…": "Use -count=N, -benchmem, -benchtime=… or -cpu=…"
+  "No language server runs as PID {pid}": "No language server runs as PID {pid}"
 }
