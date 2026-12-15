@@ -2,6 +2,16 @@
 
 **Đích đến** là cài Greenroom trên Linux x86_64, mở một dự án Java hoặc Go, sửa lỗi qua nhiều tệp, chạy test và debug được khi không có mạng sau khi chuẩn bị dependency. Người dùng không cần tài khoản. Toàn bộ chức năng v0.1 miễn phí. [ROADMAP.md](ROADMAP.md) giải thích lựa chọn kiến trúc và mục tiêu RAM.
 
+## Trọng tâm phát triển từ đợt kế tiếp
+
+Phân bổ công sức theo đợt, ước lượng theo thời gian thực hiện.
+
+- **70% phát triển tính năng.** Ưu tiên các khoảng trống trong quy trình Java và Go ở T14–T15. Đối chiếu OpenIDEA và mã hiện tại trước khi giao việc. Mỗi đề xuất cần chỉ rõ phần đã có, nhu cầu còn thiếu và tính năng người dùng sẽ nhận được. Hỗ trợ cấu hình Spring Boot và thao tác với module hoặc benchmark Go là các ứng viên cần khảo sát.
+- **20% tối ưu hiệu năng.** Ưu tiên T04–T06 và dùng T19–T21 để kiểm chứng trên dự án thật. Khảo sát chế độ tiết kiệm RAM, thu hẹp phạm vi lập chỉ mục và hiển thị mức dùng bộ nhớ của language server. Chọn thay đổi dựa trên PSS và độ phản hồi đo được.
+- **10% kiểm thử chuyên biệt.** Dành cho kiểm thử hồi quy, kiểm tra chéo Java và Go và thử gói Linux. Mỗi tính năng mới vẫn kèm test trong chính PR triển khai. Điều kiện nghiệm thu và phát hành ở cuối kế hoạch tiếp tục áp dụng.
+
+Khi giao việc, ưu tiên mở PR tính năng song song với một luồng tối ưu RAM. Dùng kết quả khảo sát để tách PR triển khai riêng cho từng khoảng trống. Giữ Java và Go trên Linux là phạm vi v0.1, với IDE chạy cục bộ miễn phí. Database Explorer, kho plugin và AI tùy chọn là ứng viên sau v0.1, tùy kết quả rà soát upstream và phản hồi cộng đồng.
+
 ## Giao việc ngay
 
 | Phiên           | Bắt đầu                                       | Bàn giao                                                      |
@@ -12,7 +22,7 @@
 | Claude D        | T08 · Tin cậy dự án                           | Bằng chứng mở dự án lạ an toàn và chuyển sang chế độ tin cậy  |
 | Người điều phối | Theo dõi PR, chọn máy đo riêng cho T04 và T06 | Gửi URL và SHA cho Codex review, quyết định merge             |
 
-Nếu chỉ có một phiên, ưu tiên T04 → T05 → T06 để biết cần tối ưu gì tiếp theo, sau đó làm theo bảng phụ thuộc. Không chạy build, test nặng hay benchmark khác trên cùng máy trong lúc lấy số liệu. Các task có thể chạy song song trên máy riêng nếu không cùng sửa một tệp.
+Nếu chỉ có một phiên, ưu tiên công việc mở đường cho tính năng Java và Go theo bảng phụ thuộc, rồi dành một lượt riêng cho tối ưu RAM. Không chạy build, test nặng hay benchmark khác trên cùng máy trong lúc lấy số liệu. Các task có thể chạy song song trên máy riêng nếu không cùng sửa một tệp.
 
 **Cách dùng với Claude Code.** Mở repo, thay T08 bằng mã cần giao rồi gửi nguyên khối sau. T04–T06 cũng có prompt đầy đủ ở dưới.
 
