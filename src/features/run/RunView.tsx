@@ -524,6 +524,7 @@ function DefaultSessionPanel({ session, showLifecycle = true }: { session: RunSe
                 onUpdateSnapshots={(ids) => void updateSnapshots(session.id, ids)}
                 canRunTests={(ids) => canRunSelectedTests(session.id, ids)}
                 onRunTests={(ids, debug) => void runSelectedTests(session.id, ids, debug)}
+                onRunBenchmark={(ids, flags) => void runSelectedTests(session.id, ids, false, flags)}
                 rerunAutomatically={
                   frameworkFor(session.config) === "js"
                     ? { on: !!session.watching && running, toggle: () => toggleRerunAutomatically(session.id) }

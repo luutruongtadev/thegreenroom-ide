@@ -7449,5 +7449,10 @@
   "GOMAXPROCS": "GOMAXPROCS",
   "Samples": "Samples",
   "Current": "Current",
-  "No language server runs as PID {pid}": "No language server runs as PID {pid}"
+  "No language server runs as PID {pid}": "No language server runs as PID {pid}",
+  "Run Benchmark with Options…": "Run Benchmark with Options…",
+  "Run Benchmark with Options": "Run Benchmark with Options",
+  "Benchmark flags": "Benchmark flags",
+  "Any of -count=N, -benchmem, -benchtime=1s or 100x, -cpu=1,2,4": "Any of -count=N, -benchmem, -benchtime=1s or 100x, -cpu=1,2,4",
+  "Use -count=N, -benchmem, -benchtime=… or -cpu=…": "Use -count=N, -benchmem, -benchtime=… or -cpu=…"
 }

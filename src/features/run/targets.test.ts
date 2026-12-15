@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { RunConfig } from "@/platform/ipc";
-import { detectRunTargets, goFuzzConfig, jsNamePattern, targetConfig, type RunTarget } from "./targets";
+import {
+  detectRunTargets,
+  goBenchmarkConfig,
+  goFuzzConfig,
+  jsNamePattern,
+  parseBenchmarkFlags,
+  targetConfig,
+  type RunTarget,
+} from "./targets";
 import { testConfigFor } from "./context";
 
 const cfg = (over: Partial<RunConfig> & { id: string; kind: string }): RunConfig => ({
@@ -895,5 +903,76 @@ describe("scala test targets", () => {
       "--tests",
       "com.acme.calc.CalcTest",
     ]);
+  });
+});
+
+describe("Run Benchmark with Options", () => {
+  it("accepts only Go's measurement flags", () => {
+    expect(parseBenchmarkFlags(" -count=5   -benchmem ")).toEqual(["-count=5", "-benchmem"]);
+    expect(parseBenchmarkFlags("-benchtime=100x -cpu=1,2,4 -test.count=3")).toEqual([
+      "-benchtime=100x",
+      "-cpu=1,2,4",
+      "-test.count=3",
+    ]);
+    for (const bad of ["", "-count=0", "-count 5", "-run=.", "-benchtime=fast", "-exec=sh", "-cpu=", "x"])
+      expect(parseBenchmarkFlags(bad)).toBeNull();
+  });
+
+  it("replaces the flags it sets and keeps the rest of the run", () => {
+    const bench = cfg({
+      id: "bench",
+      name: "BenchmarkParse",
+      kind: "go",
+      command: "go",
+      args: [
+        "test",
+        "-json",
+        "-count",
+        "2",
+        "-benchmem",
+        "./parse",
+        "-run",
+        "^$",
+        "-bench",
+        "^BenchmarkParse$",
+        "-args",
+        "-v",
+      ],
+    });
+    const rerun = goBenchmarkConfig(bench, ["-count=5", "-benchmem"])!;
+    expect(rerun.args).toEqual([
+      "test",
+      "-json",
+      "-run",
+      "^$",
+      "-bench",
+      "^BenchmarkParse$",
+      "-count=5",
+      "-benchmem",
+      "./parse",
+      "-args",
+      "-v",
+    ]);
+    expect(rerun.name).toBe("BenchmarkParse (-count=5 -benchmem)");
+    expect(rerun.id).not.toBe(bench.id);
+  });
+
+  it("updates the tool arguments of a typed Go configuration", () => {
+    const typed = cfg({
+      id: "typed",
+      kind: "go",
+      command: "go",
+      args: ["test", "-bench", "^BenchmarkParse$", "-run", "^$", "./parse"],
+      params: { goKind: "test", pattern: "^$", toolArgs: "-bench ^BenchmarkParse$ -benchtime 2s" },
+    });
+    expect(goBenchmarkConfig(typed, ["-benchtime=100x"])?.params?.toolArgs).toBe(
+      "-bench '^BenchmarkParse$' -benchtime=100x",
+    );
+  });
+
+  it("leaves runs without -bench alone", () => {
+    const tests = cfg({ id: "t", kind: "go", command: "go", args: ["test", "-run", "^TestParse$", "./parse"] });
+    expect(goBenchmarkConfig(tests, ["-count=5"])).toBeNull();
+    expect(goBenchmarkConfig(cfg({ id: "j", kind: "npm", args: ["test", "-bench"] }), ["-count=5"])).toBeNull();
   });
 });

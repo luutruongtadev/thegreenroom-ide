@@ -9,7 +9,7 @@
 import { inTripleQuotes, pythonBodyLine, pythonTargets } from "./pythonTargets";
 import { goTargets } from "./goTargets";
 import { csharpTargets } from "./csharpTargets";
-import { formatArgs } from "./configs";
+import { formatArgs, parseArgs } from "./configs";
 import type { RunConfig } from "@/platform/ipc";
 import { applicationConfig, junitRunnerConfig, jvmTestConfig, runsJunitInIde } from "./application";
 import { goTestParts, withoutGoSelection } from "./goArguments";
@@ -653,6 +653,52 @@ export function goFuzzConfig(config: RunConfig, target: RunTarget): RunConfig | 
     args: ["test", ...flags, ...parts.targets, "-run", pattern, "-fuzz", pattern, ...withoutGoSelection(parts.program)],
     ...(config.params?.goKind
       ? { params: { ...config.params, pattern, toolArgs: formatArgs([...flags, "-fuzz", pattern]) } }
+      : {}),
+  };
+}
+
+const BENCHMARK_FLAG =
+  /^-(?:test\.)?(?:benchmem|count=[1-9]\d*|benchtime=\d+(?:\.\d+)?(?:x|ns|us|µs|ms|s|m|h)|cpu=\d+(?:,\d+)*)$/;
+const BENCHMARK_FLAG_NAME = /^-(?:test\.)?(benchmem|count|benchtime|cpu)(?:=|$)/;
+
+/** The measurement flags typed for Run Benchmark with Options (`-count=5 -benchmem`), or null when one is not one of them. */
+export function parseBenchmarkFlags(text: string): string[] | null {
+  const flags = text.split(/\s+/).filter(Boolean);
+  return flags.length && flags.every((f) => BENCHMARK_FLAG.test(f)) ? flags : null;
+}
+
+/**
+ * A `go test -bench` configuration rerun with measurement `flags`, which replace the ones it had
+ * (`-count`, `-benchmem`, `-benchtime`, `-cpu`); null when `config` runs no Go benchmark.
+ */
+export function goBenchmarkConfig(config: RunConfig, flags: readonly string[]): RunConfig | null {
+  if (config.kind !== "go" || config.args[0] !== "test" || !flags.length) return null;
+  const parts = goTestParts(config.args);
+  if (!parts.flags.some((f) => /^-(?:test\.)?bench(=|$)/.test(f))) return null;
+  const replaced = new Set(flags.map((f) => BENCHMARK_FLAG_NAME.exec(f)?.[1]));
+  const keep = (list: readonly string[]) => {
+    const out: string[] = [];
+    for (let i = 0; i < list.length; i++) {
+      const name = BENCHMARK_FLAG_NAME.exec(list[i]!)?.[1];
+      if (!name || !replaced.has(name)) out.push(list[i]!);
+      // `-count 5`: the value is the next argument.
+      else if (name !== "benchmem" && !list[i]!.includes("=")) i++;
+    }
+    return out;
+  };
+  const suffix = flags.join(" ");
+  return {
+    ...config,
+    id: `${config.id}:bench:${suffix}`,
+    name: `${config.name} (${suffix})`,
+    args: ["test", ...keep(parts.flags), ...flags, ...parts.targets, ...parts.program],
+    ...(config.params?.goKind
+      ? {
+          params: {
+            ...config.params,
+            toolArgs: formatArgs([...keep(parseArgs(config.params.toolArgs ?? "")), ...flags]),
+          },
+        }
       : {}),
   };
 }

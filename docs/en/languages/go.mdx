@@ -51,6 +51,8 @@ In the editor, gutter icons run or debug `func main` of a `main` package, `Test�
 
 To compare two runs of a benchmark, right-click it in the test tree and choose **Pin Benchmark Result**. After the next run, choose **Compare with Pinned Result** on the same benchmark. The table shows each metric Go printed (`ns/op`, `B/op`, `allocs/op`, `MB/s` and custom metrics) for both runs and the change in percent; with `-count` or `-cpu` each value is the mean of the samples. When the benchmark, run configuration, command line, GOMAXPROCS or sample count differ, they are listed above the table.
 
+To measure a benchmark again with other settings, right-click it and choose **Run Benchmark with Options…**. Type any of `-count=N`, `-benchmem`, `-benchtime=1s` (or `100x`) and `-cpu=1,2,4`; they replace the same flags of the run and the rest of its command line is kept. The run gets a temporary configuration named after the flags, and the dialog remembers them for the next time.
+
 The **Go Build** and **Go Test** configuration types in **Run › Edit Configurations…** let you set the **Run kind** (directory, file or package), the target, a test **Pattern**, **Go tool arguments**, **Program arguments**, and for builds an **Output directory** and **Run after build**. See [Run configurations](/en/guide/run) and [Testing](/en/guide/testing).
 
 | Action                      | macOS | Windows / Linux  |

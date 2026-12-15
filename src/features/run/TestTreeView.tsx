@@ -33,6 +33,8 @@ import { BenchmarkCompareDialog } from "./BenchmarkCompareDialog";
 import { benchmarkName, benchmarkSamples, usePinnedBenchmark, type BenchmarkResult } from "./testing/goBenchmarks";
 import styles from "./Run.module.css";
 import { tx } from "@/platform/i18n";
+import { promptInput } from "@/workbench/inputDialogs";
+import { parseBenchmarkFlags } from "./targets";
 
 const DIAGNOSE = "agents.diagnoseTestFailure";
 
@@ -219,9 +221,26 @@ export interface TestTreeViewProps {
   /** Run / Debug the selected tests (context menu); absent when the configuration can't be narrowed. */
   onRunTests?: (ids: string[], debug: boolean) => void;
   canRunTests?: (ids: string[]) => boolean | Promise<boolean>;
+  /** Go benchmarks: rerun the selection with measurement flags (`-count=5 -benchmem`). */
+  onRunBenchmark?: (ids: string[], flags: string[]) => void;
   /** Jest / Vitest runs: the "Rerun Automatically" (watch mode) toggle. */
   /** `delayed`: the IDE reruns after saves, with a settable delay (not a runner's watch mode). */
   rerunAutomatically?: { on: boolean; toggle: () => void; delayed?: boolean };
+}
+
+let lastBenchmarkFlags = "-count=5 -benchmem";
+
+async function askBenchmarkFlags(): Promise<string[] | null> {
+  const text = await promptInput({
+    title: "Run Benchmark with Options",
+    label: "Benchmark flags",
+    initial: lastBenchmarkFlags,
+    hint: "Any of -count=N, -benchmem, -benchtime=1s or 100x, -cpu=1,2,4",
+    validate: (value) => (parseBenchmarkFlags(value) ? null : "Use -count=N, -benchmem, -benchtime=… or -cpu=…"),
+  });
+  const flags = text === null ? null : parseBenchmarkFlags(text);
+  if (flags) lastBenchmarkFlags = flags.join(" ");
+  return flags;
 }
 
 export function TestTreeView({
@@ -239,6 +258,7 @@ export function TestTreeView({
   canUpdateSnapshots,
   onRunTests,
   canRunTests,
+  onRunBenchmark,
   rerunAutomatically,
 }: TestTreeViewProps) {
   const [filters, setFilters] = useState(loadTestFilters);
@@ -346,6 +366,16 @@ export function TestTreeView({
             disabled: !usePinnedBenchmark.getState().pinned,
             run: () => setComparing(bench),
           },
+          ...(onRunBenchmark
+            ? [
+                {
+                  label: "Run Benchmark with Options…",
+                  icon: "run",
+                  disabled: !enabled,
+                  run: () => void askBenchmarkFlags().then((flags) => flags && onRunBenchmark(ids, flags)),
+                },
+              ]
+            : []),
           { kind: "separator" },
         );
       if (ids.length === 1 && nodeStatus(node) === "failed" && nodeComparison(node))

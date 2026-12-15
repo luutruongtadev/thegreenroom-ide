@@ -14267,5 +14267,10 @@
   "Run configuration": "运行配置",
   "No language server runs as PID {pid}": "没有以 PID {pid} 运行的语言服务器",
   "Greenroom": "Greenroom",
-  "The Greenroom IDE": "The Greenroom IDE"
+  "The Greenroom IDE": "The Greenroom IDE",
+  "Run Benchmark with Options…": "使用选项运行基准测试…",
+  "Run Benchmark with Options": "使用选项运行基准测试",
+  "Benchmark flags": "基准测试标志",
+  "Any of -count=N, -benchmem, -benchtime=1s or 100x, -cpu=1,2,4": "可使用 -count=N、-benchmem、-benchtime=1s 或 100x、-cpu=1,2,4",
+  "Use -count=N, -benchmem, -benchtime=… or -cpu=…": "请使用 -count=N、-benchmem、-benchtime=… 或 -cpu=…"
 }
