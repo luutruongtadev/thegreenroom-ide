@@ -65,6 +65,8 @@ OpenIDEA 会为每个模块（项目中的每个 `go.mod`，或 `go.work` 中列
 
 Go 调试使用 Delve（`dlv dap`）。开始调试时如果缺少 Delve，OpenIDEA 会提示通过 `go install github.com/go-delve/delve/cmd/dlv@latest` 把它装进工具文件夹。自动识别的 `go run`、`go test` 配置和左侧栏图标都可以直接调试。
 
+程序暂停时，**线程和变量** 中的线程列表显示各个 goroutine，并以其所在函数命名（`[Go 7] main.worker`），下方的帧列表显示所选 goroutine 的调用栈。goroutine 超过十个时，列表带有搜索框：输入函数名的一部分或 _正在运行_ 等状态即可筛选。
+
 - **附加到进程…**（`⌥⇧F5` / `Ctrl+Alt+F5`）会在 **Go (Delve)** 分组下列出本机的 Go 进程。
 - **Go 远程** 配置可以附加到本机或其他机器上的 Delve 服务器（`dlv --headless`，Delve 1.7.3 及以上），并支持本地与远程根目录映射。表单中会给出启动远程端的命令。
 - **运行于** 设为 SSH 主机或 Docker、Compose 目标的 `go run`、`go test` 配置会在目标上调试：程序在 `dlv debug` / `dlv test` 下启动，无头服务器监听转发或发布的端口，调试器连上后按项目文件夹映射路径。`go test` 需要指定一个包（不能是 `./...`）。主机或镜像里没有 `dlv` 时，会先用 `go install` 在那里安装。

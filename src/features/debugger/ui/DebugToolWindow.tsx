@@ -496,6 +496,7 @@ function ThreadsAndVariables({ session, sideDocked }: { session: DebugSession; s
   );
 }
 
+/** Threads (Delve: goroutines, named after the function they are in), searchable once the list is long. */
 function ThreadSelector({ session }: { session: DebugSession }) {
   const tr = useTx();
   const value = session.selectedThread == null ? null : String(session.selectedThread);
@@ -517,6 +518,7 @@ function ThreadSelector({ session }: { session: DebugSession }) {
         value={value}
         options={options}
         onChange={(v) => void selectThread(session.id, Number(v))}
+        searchable={options.length > 10}
         aria-label="Thread"
         aria-description={summary}
         title={summary}
