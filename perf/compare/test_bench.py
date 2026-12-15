@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -118,6 +119,25 @@ class TrialTests(unittest.TestCase):
         finally:
             proc.kill()
             proc.wait(timeout=2)
+
+    @patch.object(bench, "OS", "linux")
+    def test_linux_pss_requires_every_live_process(self):
+        app = self.app("pass")
+        tree = bench.Tree(psutil.Process(), time.perf_counter())
+        full = SimpleNamespace(rss=4 * bench.MB, uss=bench.MB, pss=2 * bench.MB)
+        missing = SimpleNamespace(rss=3 * bench.MB, uss=bench.MB)
+        editor = SimpleNamespace(name=lambda: "editor", memory_full_info=lambda: full)
+        server = SimpleNamespace(name=lambda: "server", memory_full_info=lambda: missing)
+        with patch.object(tree, "alive", return_value=[editor, server]):
+            result = bench.new_trial(app, "partial")
+            result.update({key: 1 for key, _ in bench.METRICS if key != "pss_mb"})
+            result.update(tree.memory(), status="valid")
+            bench.validate_metrics(app, result)
+            self.assert_failed(result, "required metric pss_mb: missing")
+            self.assertEqual(result["rss_mb"], 7)
+            self.assertEqual(result["uss_mb"], 2)
+            missing.pss = 2 * bench.MB
+            self.assertEqual(tree.memory()["pss_mb"], 4)
 
     def test_report_keeps_empty_rows_and_denominators(self):
         app = self.app("pass")
