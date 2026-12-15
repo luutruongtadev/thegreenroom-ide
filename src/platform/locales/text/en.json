@@ -7431,5 +7431,15 @@
   "Disabled for project": "Disabled for project",
   "Markdown preview could not be loaded.": "Markdown preview could not be loaded.",
   "Choose {label}": "Choose {label}",
-  "No profiles found": "No profiles found"
+  "No profiles found": "No profiles found",
+  "Pin Benchmark Result": "Pin Benchmark Result",
+  "Compare with Pinned Benchmark": "Compare with Pinned Benchmark",
+  "Pinned {name}": "Pinned {name}",
+  "Benchmark Comparison: {name}": "Benchmark Comparison: {name}",
+  "Current": "Current",
+  "Different benchmarks: {from} and {to}": "Different benchmarks: {from} and {to}",
+  "Different run configurations: {from} and {to}": "Different run configurations: {from} and {to}",
+  "Different GOMAXPROCS: {from} and {to}": "Different GOMAXPROCS: {from} and {to}",
+  "Run configuration: {config}": "Run configuration: {config}",
+  "Samples: {samples}": "Samples: {samples}"
 }
