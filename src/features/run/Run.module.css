@@ -2071,3 +2071,67 @@ html[data-os="linux"] .formSettings {
   color: var(--fg-secondary);
   overflow-wrap: anywhere;
 }
+
+.actuator {
+  display: flex;
+  flex-direction: column;
+  height: 440px;
+  min-height: 0;
+  font-size: var(--fs-ui);
+}
+
+.actuatorBody {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+}
+
+.actuatorTable {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.actuatorTable th,
+.actuatorTable td {
+  padding: 3px var(--space-2);
+  text-align: start;
+  vertical-align: top;
+}
+
+.actuatorTable th {
+  color: var(--fg);
+  font-family: var(--font-mono);
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+.actuatorUp {
+  color: var(--success);
+  font-weight: 600;
+}
+
+.actuatorDown {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.actuatorDetails {
+  color: var(--fg-secondary);
+  overflow-wrap: anywhere;
+}
+
+.actuatorCount {
+  margin: 0;
+  color: var(--fg-secondary);
+}
+
+.actuatorInfo {
+  margin: 0;
+  font-family: var(--font-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

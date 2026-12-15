@@ -35,6 +35,8 @@ import { openUrl } from "./navigate";
 import { showApplicationUpdate } from "./applicationUpdate";
 import { isUpdatable } from "./updatePolicies";
 import { tomcatBrowserUrl } from "./tomcat";
+import { isSpringBootRun } from "./springActuator";
+import { showSpringActuator } from "./SpringActuatorDialog";
 import {
   configRemoved,
   loadConfigs,
@@ -624,6 +626,31 @@ function browserActions(sessions: readonly ServiceSession[]): ServiceItemAction[
   ];
 }
 
+/** Spring Boot Actuator for a running Spring Boot application whose server announced its port. */
+function actuatorActions(config: RunConfig, session: ServiceSession | undefined, live: boolean): ServiceItemAction[] {
+  if (!isSpringBootRun(config)) return [];
+  const port =
+    session && live
+      ? ((session.run && isLive(session.run) ? session.run.httpPort : undefined) ?? serviceDebugger(session)?.httpPort)
+      : undefined;
+  const path = session
+    ? ((session.run && isLive(session.run) ? session.run.httpPath : undefined) ??
+      serviceDebugger(session)?.httpPath ??
+      "")
+    : "";
+  return [
+    {
+      id: "actuator",
+      title: "Show Actuator Endpoints",
+      icon: "spring-boot",
+      disabled: !port,
+      run: () => {
+        if (port) showSpringActuator({ name: config.name, port, path });
+      },
+    },
+  ];
+}
+
 function itemActions(item: ServiceTreeItem): ServiceItemAction[] {
   const r = resolve(item);
   const running = r.sessions.filter(liveServiceSession);
@@ -688,6 +715,7 @@ function itemActions(item: ServiceTreeItem): ServiceItemAction[] {
       run: () => debug(r),
     },
     ...browserActions(r.sessions),
+    ...actuatorActions(r.config, r.session, live),
     stop,
     ...(isUpdatable(r.config)
       ? [

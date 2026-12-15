@@ -2872,6 +2872,11 @@ export const commands = {
 	spellSaveToDictionary: (dictionary: string, word: string) => typedError<string, IdeError>(__TAURI_INVOKE("spell_save_to_dictionary", { dictionary, word })),
 	/**  Replacements for a misspelt `word`, best first (Typo › Change to…). */
 	spellSuggest: (word: string) => typedError<string[], IdeError>(__TAURI_INVOKE("spell_suggest", { word })),
+	/**
+	 *  One Actuator endpoint of a Spring Boot application listening on `port` of the project's host.
+	 *  Unlike [`http_execute`], it is not recorded in the HTTP Client's history.
+	 */
+	springActuator: (port: number, basePath: string, endpoint: string, request: RequestId) => typedError<HttpResponse, IdeError>(__TAURI_INVOKE("spring_actuator", { port, basePath, endpoint, request })),
 	/**  Spring Web mapping sources for the request-path index of Search Everywhere. */
 	springRouteSources: () => typedError<RouteSource[], IdeError>(__TAURI_INVOKE("spring_route_sources")),
 	/**  Answers an `IdeEvent::Askpass` prompt (`None`: cancelled); every window drops it. */

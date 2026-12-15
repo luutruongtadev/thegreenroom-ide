@@ -2,7 +2,7 @@
 //! window sends its requests from the project host and keeps their history there.
 use crate::Host;
 use ide_command::command;
-use ide_core::{IdeResult, IpcPath, Location, RequestId};
+use ide_core::{IdeError, IdeResult, IpcPath, Location, RequestId};
 use ide_http::{HistoryEntry, HttpExchange};
 use std::path::PathBuf;
 
@@ -123,6 +123,47 @@ pub async fn http_environment_file(host: &Host, window: &str, path: IpcPath, is_
     blocking(move || ide_http::env::environment_file(&path, root.as_deref(), is_private).map(IpcPath::from)).await
 }
 
+/// The Actuator endpoints the Spring Boot Actuator dialog reads.
+const ACTUATOR_ENDPOINTS: &[&str] = &["health", "beans", "info"];
+
+/// `http://localhost:{port}{base_path}/actuator/{endpoint}`, for a context path the server
+/// announced (`/api`) and one of [`ACTUATOR_ENDPOINTS`].
+fn actuator_url(port: u16, base_path: &str, endpoint: &str) -> IdeResult<String> {
+    let base = base_path.trim_end_matches('/');
+    let plain_path = base.is_empty()
+        || base.starts_with('/') && base.bytes().all(|c| c.is_ascii_alphanumeric() || b"/-._~".contains(&c));
+    if port == 0 || !plain_path || !ACTUATOR_ENDPOINTS.contains(&endpoint) {
+        return Err(IdeError::invalid("not a Spring Boot Actuator endpoint"));
+    }
+    Ok(format!("http://localhost:{port}{base}/actuator/{endpoint}"))
+}
+
+/// One Actuator endpoint of a Spring Boot application listening on `port` of the project's host.
+/// Unlike [`http_execute`], it is not recorded in the HTTP Client's history.
+#[command(trust = trusted)]
+pub async fn spring_actuator(
+    host: &Host,
+    window: &str,
+    port: u16,
+    base_path: String,
+    endpoint: String,
+    request: RequestId,
+) -> IdeResult<ide_http::HttpResponse> {
+    host.project(window)?;
+    let url = actuator_url(port, &base_path, &endpoint)?;
+    let cancel = host.begin_request(request);
+    let prepared = ide_http::PreparedRequest {
+        name: None,
+        method: "GET".into(),
+        url,
+        headers: vec![("Accept".into(), "application/json".into())],
+        body: None,
+    };
+    let result = ide_http::exec::execute(&prepared, &cancel).await;
+    host.end_request(request);
+    result
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -130,6 +171,55 @@ mod tests {
     use ide_core::RequestId;
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
     use tokio::net::TcpListener;
+
+    #[test]
+    fn actuator_urls_stay_on_localhost_and_known_endpoints() {
+        use super::actuator_url;
+        assert_eq!(actuator_url(8080, "", "health").unwrap(), "http://localhost:8080/actuator/health");
+        assert_eq!(actuator_url(9000, "/api/", "beans").unwrap(), "http://localhost:9000/api/actuator/beans");
+        for (port, base, endpoint) in [
+            (0, "", "health"),
+            (8080, "", "shutdown"),
+            (8080, "", "health/../env"),
+            (8080, "api", "health"),
+            (8080, "/api?x=1", "health"),
+            (8080, "@evil.example", "health"),
+        ] {
+            assert!(actuator_url(port, base, endpoint).is_err(), "{port} {base} {endpoint}");
+        }
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn spring_actuator_reads_an_endpoint_without_recording_history() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().join("project");
+        std::fs::create_dir_all(&root).unwrap();
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let seen = tokio::spawn(async move {
+            let (mut socket, _) = listener.accept().await.unwrap();
+            let mut buf = [0u8; 1024];
+            let n = socket.read(&mut buf).await.unwrap();
+            let body = r#"{"status":"DOWN"}"#;
+            let response = format!(
+                "HTTP/1.1 503 Service Unavailable\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                body.len()
+            );
+            socket.write_all(response.as_bytes()).await.unwrap();
+            String::from_utf8_lossy(&buf[..n]).into_owned()
+        });
+        let host = Host::new(HostConfig::for_test(tmp.path()));
+        host.open_project("main", &root).unwrap();
+        let response =
+            spring_actuator(&host, "main", port, "/api".into(), "health".into(), RequestId::next()).await.unwrap();
+        assert_eq!(response.status, 503);
+        assert_eq!(response.body.as_deref(), Some(r#"{"status":"DOWN"}"#));
+        let request = seen.await.unwrap();
+        assert!(request.starts_with("GET /api/actuator/health "), "{request}");
+        assert!(host.project("main").unwrap().http_history.list().is_empty());
+        let refused = spring_actuator(&host, "main", port, String::new(), "env".into(), RequestId::next()).await;
+        assert!(refused.is_err());
+    }
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn pre_request_and_handler_deltas_apply_to_http_globals() {
@@ -316,4 +406,5 @@ ide_command::domain!(
     http_history_get,
     http_run_steps,
     http_variable_definitions,
+    spring_actuator,
 );

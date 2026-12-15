@@ -20,10 +20,12 @@ The left side is a tree; the right side shows details of the selected item (a co
 Only types you add appear here: choose **Add Service › Run Configuration Type**; each type is a group, kept until you remove it with **Remove from Services**. Removing a type or a single configuration takes effect at once, even while it runs: the run moves to the Run tool window, so its console stays reachable. Running a configuration of a type you have not added keeps its output in the Run or Debug tool window too.
 
 - Group actions: **Run All**, **Restart All**, **Stop All**, **Open in Browser**.
-- Configuration actions: **Run** (or **Rerun**), **Debug**, **Stop**, **Open in Browser**, **Update Application** (for configurations that support it).
+- Configuration actions: **Run** (or **Rerun**), **Debug**, **Stop**, **Open in Browser**, **Show Actuator Endpoints** (Spring Boot), **Update Application** (for configurations that support it).
 - Context menu: **Show in Run Tool Window**, **Show in Debug Tool Window**, **Edit Configuration…**, **Remove from Services**.
 
 A configuration that ran shows its console in the detail pane; one debugged from here shows the whole debugger there (Threads & Variables, Console, Memory), and a breakpoint keeps the Services tool window in front. Reorder configurations within a group by dragging them or with **Move Up** / **Move Down**; the order is saved per project.
+
+**Show Actuator Endpoints** is available while a Spring Boot application (a Spring Boot configuration, Maven `spring-boot:run` or Gradle `bootRun`) runs and its server has announced its port. It reads the application's Actuator endpoints from the host it runs on and shows them on three tabs: **Health** (the application's status and each component's, with details when the application shows them), **Beans** (every bean with its type and scope, searchable by name or type) and **Info**. **Refresh** reads the tab again. The application needs `spring-boot-starter-actuator`; only `health` is exposed over HTTP by default, so add `beans` and `info` to `management.endpoints.web.exposure.include` to see those tabs. These requests are not added to the HTTP Client's history.
 
 ## Docker
 
