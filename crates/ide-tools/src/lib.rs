@@ -1225,8 +1225,15 @@ impl Tools {
         let bin = dir.join("bin");
         let _ = std::fs::remove_dir_all(&bin);
         std::fs::create_dir_all(&bin)?;
-        let mut c = self.command(self.which("go").expect("checked"));
-        c.args(["install", "-v", module]).env("GOBIN", &bin).current_dir(&dir);
+        let go = self.which("go").expect("checked");
+        let go_version = {
+            let mut c = self.command(&go);
+            c.args(["env", "GOVERSION"]).current_dir(&dir);
+            run_quiet(c, Duration::from_secs(10)).and_then(|(ok, out)| ok.then_some(out))
+        };
+        let module = registry::go_install_module(spec, module, go_version.as_deref());
+        let mut c = self.command(&go);
+        c.args(["install", "-v", &module]).env("GOBIN", &bin).current_dir(&dir);
         if let Err(e) = run_streamed(c, cancel, emit) {
             let _ = std::fs::remove_dir_all(&dir);
             return Err(e);
@@ -1243,7 +1250,7 @@ impl Tools {
                     .map(|v| v.trim_start_matches('v').to_string())
             })
         });
-        self.write_manifest(spec.name, &Manifest { version, source: Some(module.to_string()) })
+        self.write_manifest(spec.name, &Manifest { version, source: Some(module) })
     }
 
     /// Where the project's Ruby installs gem executables (`Gem.bindir`, `Gem.user_dir`'s `bin`).

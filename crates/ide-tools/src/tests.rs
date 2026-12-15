@@ -1255,6 +1255,38 @@ fn python_probes_run_in_an_empty_private_directory() {
     assert_eq!(out.trim(), dir.canonicalize().unwrap().to_string_lossy());
 }
 
+/// `dlv@latest` refuses programs an older Go builds: the install picks a Delve that debugs them.
+#[cfg(unix)]
+#[test]
+fn delve_install_matches_the_go_version() {
+    for (go_version, module) in [
+        ("go1.24.7", "github.com/go-delve/delve/cmd/dlv@v1.26.3"),
+        ("go1.26.1", "github.com/go-delve/delve/cmd/dlv@latest"),
+    ] {
+        let env = Env::new();
+        let log = env._tmp.path().join("go.log");
+        env.script(
+            &env.sys,
+            "go",
+            &format!(
+                r#"
+echo "$@" >> '{log}'
+case "$1" in
+env) echo '{go_version}' ;;
+install) printf '#!/bin/sh\necho 1.2.3\n' > "$GOBIN/dlv"; /bin/chmod +x "$GOBIN/dlv" ;;
+version) echo 'mod github.com/go-delve/delve v1.2.3' ;;
+esac
+"#,
+                log = log.display(),
+            ),
+        );
+        let info = env.tools().install("delve", &langs(), &CancellationToken::new(), &|_| {}).unwrap();
+        assert_eq!(info.status, ToolStatus::Installed, "{go_version}");
+        let log = fs::read_to_string(log).unwrap();
+        assert!(log.contains(&format!("install -v {module}\n")), "{go_version}: {log}");
+    }
+}
+
 #[cfg(unix)]
 #[test]
 fn go_installers_use_selected_sdk_instead_of_broken_mise_shim() {
