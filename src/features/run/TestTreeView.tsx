@@ -14,7 +14,8 @@ import {
   type MenuItem,
   type TreeHandle,
 } from "@/ui";
-import { useOccurrenceNavigator } from "@/workbench/contributions";
+import { writeClipboardText } from "@/platform/clipboard";
+import { notifications, useOccurrenceNavigator } from "@/workbench/contributions";
 import { openTarget, resolveTarget } from "./navigate";
 import {
   formatDuration,
@@ -380,6 +381,23 @@ export function TestTreeView({
         );
       if (ids.length === 1 && nodeStatus(node) === "failed" && nodeComparison(node))
         items.push({ label: "Show Diff", icon: "diff", run: () => void showTestDiff(node) });
+      const failures = ids
+        .map((id) => results.get(id))
+        .filter((test): test is TestNode => !!test && isFailedTest(test));
+      if (failures.length) {
+        items.push({
+          label: "Copy Test Failure Details",
+          icon: "copy",
+          run: async () => {
+            const report = failures.map((test) => [test.path.join(" › "), ...nodeOutput(test)].join("\n")).join("\n\n");
+            try {
+              await writeClipboardText(report);
+            } catch {
+              notifications().notify({ level: "error", title: "Could not copy test failure details" });
+            }
+          },
+        });
+      }
       if (onUpdateSnapshots && canUpdateSnapshots?.(ids))
         items.push({ label: "Update Snapshot", icon: "rerun", run: () => onUpdateSnapshots(ids) });
       if (ids.length === 1 && !node.children.length && nodeStatus(node) === "failed" && getAction(DIAGNOSE))

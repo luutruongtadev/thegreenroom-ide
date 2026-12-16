@@ -4,6 +4,14 @@ name: Desktop build
 # Download them from the run's Artifacts section.
 on:
   workflow_dispatch:
+    inputs:
+      macos_preview:
+        description: Publish the unsigned macOS DMGs as a GitHub prerelease
+        type: boolean
+        default: false
+      source_run:
+        description: Optional successful Desktop build run ID to publish instead of rebuilding
+        type: string
 
 permissions:
   contents: read
@@ -14,6 +22,7 @@ concurrency:
 
 jobs:
   build:
+    if: inputs.source_run == ''
     name: Build (${{ matrix.name }})
     strategy:
       fail-fast: false
@@ -67,3 +76,38 @@ jobs:
             target/${{ matrix.target }}/release/bundle/msi/*.msi
             target/${{ matrix.target }}/release/bundle/nsis/*.exe
             target/${{ matrix.target }}/release/bundle/portable/*.zip
+
+  publish-macos:
+    if: ${{ always() && inputs.macos_preview && github.ref == 'refs/heads/main' && (needs.build.result == 'success' || (needs.build.result == 'skipped' && inputs.source_run != '')) }}
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      SOURCE_RUN: ${{ inputs.source_run || github.run_id }}
+    steps:
+      - name: Publish macOS preview
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE_RUN" =~ ^[0-9]+$ ]]
+          metadata=$(gh run view "$SOURCE_RUN" --json headSha,headBranch,workflowName,conclusion)
+          if [[ "$SOURCE_RUN" != "$GITHUB_RUN_ID" ]]; then
+            jq -e '.headBranch == "main" and .workflowName == "Desktop build" and .conclusion == "success"' <<<"$metadata" >/dev/null
+          fi
+          sha=$(jq -er '.headSha | select(test("^[0-9a-f]{40}$"))' <<<"$metadata")
+          gh run download "$SOURCE_RUN" --pattern 'greenroom-*-apple-darwin'
+          mkdir preview
+          for arch in aarch64 x86_64; do
+            files=("greenroom-${arch}-apple-darwin"/*.dmg)
+            test "${#files[@]}" -eq 1
+            cp "${files[0]}" "preview/Greenroom-macOS-${arch}.dmg"
+          done
+          cd preview
+          sha256sum -- *.dmg > SHA256SUMS.txt
+          gh release create "macos-preview-${sha:0:7}" ./*.dmg SHA256SUMS.txt \
+            --target "$sha" --prerelease --title "Greenroom macOS preview (${sha:0:7})" \
+            --notes "Unsigned preview from commit $sha. Choose aarch64 for Apple Silicon or x86_64 for Intel. Desktop build $SOURCE_RUN."

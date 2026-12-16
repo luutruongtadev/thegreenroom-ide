@@ -181,6 +181,33 @@ describe("Pin and compare in the test tree", () => {
       </>,
     );
 
+  it("copies the failed Go test name and its output", async () => {
+    const writeText = vi.fn(async (_text: string) => {});
+    const original = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+    try {
+      const parser = goParser();
+      const results = new TestResults();
+      for (const event of [
+        record("acme/parse", "run", "TestParse"),
+        record("acme/parse", "output", "TestParse", { Output: "parse_test.go:8: unexpected token\n" }),
+        record("acme/parse", "fail", "TestParse"),
+      ]) {
+        results.apply(parser.feed(event));
+      }
+      results.finish(1);
+      tree(results, "go test -json");
+      fireEvent.contextMenu(screen.getByText("TestParse"));
+      fireEvent.click(screen.getByRole("menuitem", { name: "Copy Test Failure Details" }));
+      await waitFor(() =>
+        expect(writeText).toHaveBeenCalledWith(expect.stringMatching(/TestParse[\s\S]*unexpected token/)),
+      );
+    } finally {
+      if (original) Object.defineProperty(navigator, "clipboard", original);
+      else Reflect.deleteProperty(navigator, "clipboard");
+    }
+  });
+
   it("pins a result, then compares the next run with it", () => {
     const first = tree(run(["BenchmarkParse-8 \t 100\t 200 ns/op\t 64 B/op"], "BenchmarkParse"), "go test -bench .");
     fireEvent.contextMenu(screen.getByText("BenchmarkParse"));

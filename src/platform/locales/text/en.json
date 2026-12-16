@@ -5583,6 +5583,8 @@
   "Show Diagram": "Show Diagram",
   "Show Diagram Popup": "Show Diagram Popup",
   "Show Diff": "Show Diff",
+  "Copy Test Failure Details": "Copy Test Failure Details",
+  "Could not copy test failure details": "Could not copy test failure details",
   "Show Diff for Lines": "Show Diff for Lines",
   "Show Diff in Editor Tab": "Show Diff in Editor Tab",
   "Show Diff in External Tool": "Show Diff in External Tool",
