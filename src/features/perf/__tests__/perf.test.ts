@@ -172,6 +172,12 @@ describe("memory breakdown", () => {
     expect(flagged("")).toEqual([]);
   });
 
+  it("applies a server override independently from the default threshold", () => {
+    const servers = memorySections(rows, "500", { jdtls: "1024", "rust-analyzer": "200" })[1]!.rows;
+    expect(servers.find((server) => server.label === "jdtls")?.overMemoryThreshold).toBeUndefined();
+    expect(servers.find((server) => server.label === "rust-analyzer")?.overMemoryThreshold).toBe(true);
+  });
+
   it("sums per group and labels the indicator without a fake denominator", () => {
     const s = summarizeMemory({ memory: rows, rssBytes: 1 });
     expect(s).toEqual({ app: 520 * MB, languageServers: 1126 * MB, processes: null, total: 1646 * MB });

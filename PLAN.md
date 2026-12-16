@@ -61,7 +61,7 @@ Thứ tự đề xuất: **G01 trước** vì G02 và G03 cần số liệu RAM 
 
 Mỗi nhóm có thể chia nhỏ thành nhiều PR. PR thay đổi RAM hoặc tốc độ phải kèm số đo trước/sau trên cùng máy theo bảng bằng chứng trong CLAUDE.md.
 
-**Tiến độ G01.** Dùng Find Action → **Show Resource Manager** để mở bảng theo dõi CPU, bộ nhớ và PID, với thao tác dừng tiến trình và khởi động lại language server từ bảng chẩn đoán hiện có. Resource Manager có ngưỡng cảnh báo theo MiB dùng chung cho các language server trong phiên IDE. Việc đối chiếu PSS và giới hạn bộ nhớ theo từng server còn lại.
+**Tiến độ G01.** Dùng Find Action → **Show Resource Manager** để mở bảng theo dõi CPU, bộ nhớ và PID, với thao tác dừng tiến trình và khởi động lại language server từ bảng chẩn đoán hiện có. Resource Manager có ngưỡng cảnh báo mặc định và cho chỉnh riêng theo tên language server trong phiên IDE. Đã đối chiếu hàm lấy mẫu Linux với PSS từ procfs trên một tiến trình thử. Còn kiểm tra toàn bộ cây tiến trình IDE và áp giới hạn cứng.
 
 ## Đủ tính năng OpenIDE Pro
 

@@ -74,8 +74,11 @@ const SECTIONS: Array<{ category: MemoryCategory; title: string }> = [
 ];
 
 /** Popup sections, one per non-empty category, rows in backend order. */
-export function memorySections(rows: ProcessMemory[], serverWarningMiB?: string): BreakdownSection[] {
-  const threshold = Number(serverWarningMiB);
+export function memorySections(
+  rows: ProcessMemory[],
+  serverWarningMiB?: string,
+  overrides: Readonly<Record<string, string>> = {},
+): BreakdownSection[] {
   return SECTIONS.flatMap(({ category, title }) => {
     const items = byCategory(rows, category);
     if (!items.length) return [];
@@ -84,24 +87,27 @@ export function memorySections(rows: ProcessMemory[], serverWarningMiB?: string)
         title,
         total: formatSize(sum(items)),
         cpu: formatPercent(cpuSum(items)),
-        rows: items.map((r, i) => ({
-          key: `${category}:${i}:${r.label}`,
-          label: r.label,
-          detail: r.detail,
-          value: formatSize(r.bytes),
-          cpu: formatPercent(r.cpuPercent),
-          pid: r.pid,
-          processes: r.processes,
-          endable: category !== "app",
-          restartable: category === "languageServer",
-          ...(category === "languageServer" &&
-          Number.isFinite(threshold) &&
-          threshold > 0 &&
-          r.bytes != null &&
-          r.bytes > threshold * 1024 ** 2
-            ? { overMemoryThreshold: true }
-            : {}),
-        })),
+        rows: items.map((r, i) => {
+          const threshold = Number(Object.hasOwn(overrides, r.label) ? overrides[r.label] : serverWarningMiB);
+          return {
+            key: `${category}:${i}:${r.label}`,
+            label: r.label,
+            detail: r.detail,
+            value: formatSize(r.bytes),
+            cpu: formatPercent(r.cpuPercent),
+            pid: r.pid,
+            processes: r.processes,
+            endable: category !== "app",
+            restartable: category === "languageServer",
+            ...(category === "languageServer" &&
+            Number.isFinite(threshold) &&
+            threshold > 0 &&
+            r.bytes != null &&
+            r.bytes > threshold * 1024 ** 2
+              ? { overMemoryThreshold: true }
+              : {}),
+          };
+        }),
       },
     ];
   });

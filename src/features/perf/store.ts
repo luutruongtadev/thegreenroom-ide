@@ -8,6 +8,7 @@ interface PerfState {
   error: string | null;
   popupOpen: boolean;
   serverWarningMiB: string;
+  serverWarningOverrides: Record<string, string>;
   overlayOpen: boolean;
 }
 
@@ -16,6 +17,7 @@ export const usePerf = create<PerfState>(() => ({
   error: null,
   popupOpen: false,
   serverWarningMiB: "",
+  serverWarningOverrides: {},
   overlayOpen: false,
 }));
 

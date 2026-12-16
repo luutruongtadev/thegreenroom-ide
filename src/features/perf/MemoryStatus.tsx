@@ -108,7 +108,10 @@ export async function restartServerProcess(pid: number) {
   if (error) usePerf.setState({ error });
 }
 
-function ProcessRow({ row }: { row: BreakdownRow }) {
+function ProcessRow({ row, editable }: { row: BreakdownRow; editable: boolean }) {
+  const override = usePerf((s) =>
+    Object.hasOwn(s.serverWarningOverrides, row.label) ? s.serverWarningOverrides[row.label] : "",
+  );
   const name = row.label;
   const pid = row.processes > 1 ? tx`PID ${row.pid} · ${row.processes} processes` : tx`PID ${row.pid}`;
   const title = row.detail ? `${row.detail} · ${pid}` : pid;
@@ -117,6 +120,27 @@ function ProcessRow({ row }: { row: BreakdownRow }) {
       <span className={styles.label}>
         {row.label}
         {row.detail && <span className={styles.detail}>{row.detail}</span>}
+        {editable && row.restartable && (
+          <label className={styles.detail}>
+            <T>Warning threshold (MiB)</T>{" "}
+            <input
+              type="number"
+              min={1}
+              aria-label={tx`Memory warning threshold for ${row.label} (MiB)`}
+              placeholder="Default"
+              value={override}
+              onChange={(event) => {
+                const value = event.currentTarget.value;
+                usePerf.setState((state) => {
+                  const next = { ...state.serverWarningOverrides };
+                  if (value) return { serverWarningOverrides: { ...next, [row.label]: value } };
+                  delete next[row.label];
+                  return { serverWarningOverrides: next };
+                });
+              }}
+            />
+          </label>
+        )}
         {row.overMemoryThreshold && (
           <span className={styles.error}>
             <T>Above memory threshold</T>
@@ -168,7 +192,8 @@ export function MemoryDetails({ metrics: m, docked = false }: { metrics: AppMetr
   const s = m.syntax;
   const summary = summarizeMemory(m);
   const threshold = usePerf((s) => s.serverWarningMiB);
-  const sections = memorySections(m.memory ?? [], docked ? threshold : undefined);
+  const overrides = usePerf((s) => s.serverWarningOverrides);
+  const sections = memorySections(m.memory ?? [], docked ? threshold : undefined, docked ? overrides : undefined);
   return (
     <div className={clsx(styles.panel, docked && styles.docked)}>
       <div className={clsx(styles.header, styles.columns)}>
@@ -202,7 +227,7 @@ export function MemoryDetails({ metrics: m, docked = false }: { metrics: AppMetr
             <span className={styles.end} />
           </div>
           {sec.rows.map((r) => (
-            <ProcessRow key={r.key} row={r} />
+            <ProcessRow key={r.key} row={r} editable={docked} />
           ))}
         </div>
       ))}
