@@ -17,7 +17,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: desktop-build-${{ github.ref }}
+  group: desktop-build-${{ github.ref }}-${{ inputs.source_run || 'build' }}
   cancel-in-progress: true
 
 jobs:
@@ -100,9 +100,10 @@ jobs:
           fi
           sha=$(jq -er '.headSha | select(test("^[0-9a-f]{40}$"))' <<<"$metadata")
           gh run download "$SOURCE_RUN" --pattern 'greenroom-*-apple-darwin'
+          shopt -s globstar nullglob
           mkdir preview
           for arch in aarch64 x86_64; do
-            files=("greenroom-${arch}-apple-darwin"/*.dmg)
+            files=("greenroom-${arch}-apple-darwin"/**/*.dmg)
             test "${#files[@]}" -eq 1
             cp "${files[0]}" "preview/Greenroom-macOS-${arch}.dmg"
           done
