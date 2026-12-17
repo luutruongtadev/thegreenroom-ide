@@ -210,6 +210,9 @@ pub fn unpack(archive: &Path, dest: &Path) -> Result<Unpacked, String> {
     }
     // An IntelliJ plugin or any other zip: say what is missing rather than fail later.
     let prefix = package_prefix(&names).ok_or_else(|| {
+        if names.iter().any(|name| name.ends_with(".oiplugin")) {
+            return "This ZIP contains plugin packages. Unzip it, then select the .oiplugin file in Install Plugin from Package File.".to_owned();
+        }
         format!("{} is not an OpenIDEA plugin: no {MANIFEST_FILE} at its root or in its only folder", archive.display())
     })?;
     std::fs::create_dir_all(dest).map_err(|e| e.to_string())?;
@@ -955,6 +958,11 @@ mod tests {
         assert_eq!(got.files, [PathBuf::from("dist/plugin.wasm")]);
         assert!(dest.join(MANIFEST_FILE).is_file());
         assert!(!dest.join("__MACOSX").exists() && !dest.join("acme-tools").exists());
+
+        let wrapper = tmp.path().join("greenroom-plugins.zip");
+        zip_of(&wrapper, &[("spring-repos-local.oiplugin", "nested"), ("index.json", "{}")]);
+        let err = unpack(&wrapper, &tmp.path().join("wrapper")).unwrap_err();
+        assert!(err.contains("Unzip it") && err.contains(".oiplugin"));
 
         // Two folders, a manifest one level too deep, or none (an IntelliJ plugin): not a package.
         for (name, entries) in [

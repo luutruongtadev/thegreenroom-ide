@@ -265,14 +265,12 @@ impl PluginHost {
     }
 
     /// The marketplace's plugins: read again when `refresh`, else the last index
-    /// read. Reads it when none has been read yet (first run, nothing cached).
+    /// read from this source. An upgrade may have changed the default repository.
     pub fn market_listing(&self, refresh: bool) -> IdeResult<Vec<MarketPlugin>> {
-        let has_index = self.market.read().is_some();
-        if refresh || (!has_index && self.market_url().is_some()) {
-            self.refresh_market()
-        } else {
-            Ok(self.market_plugins())
-        }
+        let changed = self.market_url().is_some_and(|url| {
+            self.market.read().as_ref().and_then(|cache| cache.source_url.as_deref()) != Some(url.as_str())
+        });
+        if refresh || changed { self.refresh_market() } else { Ok(self.market_plugins()) }
     }
 
     /// Reads the index again, keeps it, and applies its revocations. Announces

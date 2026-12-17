@@ -59,8 +59,25 @@ jobs:
             (cd staged && ../target/debug/greenroom-plugin pack "../$dir" --publisher greenroom --key "$key")
           done
           target/debug/greenroom-plugin index staged --publisher greenroom --name Greenroom --key "$key"
+      - name: Prepare an installable Spring Repositories ZIP
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: |
+          # Actions wraps the uploaded files in a ZIP. Put plugin.toml at its root.
+          packages=(staged/*.oiplugin)
+          test "${#packages[@]}" = 1
+          unzip -q "${packages[0]}" -d installable
+          test -f installable/plugin.toml
+          test -f installable/dist/plugin.wasm
+          (cd installable && zip -qr ../install-test.zip .)
+          target/debug/greenroom-plugin check install-test.zip
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         with:
-          name: greenroom-plugins
+          name: greenroom-spring-repos
+          path: installable/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && hashFiles('staged/index.json') != ''
+        with:
+          name: marketplace-review-unzip-first
           path: staged/

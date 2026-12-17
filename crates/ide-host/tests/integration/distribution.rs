@@ -396,6 +396,13 @@ fn the_first_marketplace_listing_reads_the_index() {
     std::fs::remove_file(&url).unwrap();
     assert_eq!(f.host.market_listing(false).unwrap().len(), 1, "the index read is kept");
     assert!(f.host.market_listing(true).is_err(), "refresh reads the index again");
+
+    let next = f.work.join("greenroom-market");
+    std::fs::create_dir_all(&next).unwrap();
+    f.host.set_default_market_url(Some(write_index(&next, &key, vec![], vec![], false)));
+    assert_eq!(f.host.market_listing(false).unwrap().len(), 1, "user override wins");
+    f.host.set_market_url(None);
+    assert!(f.host.market_listing(false).unwrap().is_empty(), "switch to the new default index");
 }
 
 #[test]

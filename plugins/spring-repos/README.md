@@ -2,7 +2,7 @@
 
 ## Tiếng Việt
 
-Dùng bản Greenroom có lệnh `run.importSpringRepos`. Bản macOS preview 132905c chưa có phần tích hợp này. Mở một thư mục dự án đáng tin cậy chứa các repo đã clone. Mỗi `path` trỏ đến thư mục có `pom.xml` của service, dùng dấu `/` và tính từ thư mục đang mở. Không dùng workspace nhiều root.
+Dùng bản Greenroom có lệnh `run.importSpringRepos`. Các bản macOS preview 132905c và 7f66c54 chưa có phần tích hợp này. Mở một thư mục dự án đáng tin cậy chứa các repo đã clone. Mỗi `path` trỏ đến thư mục có `pom.xml` của service, dùng dấu `/` và tính từ thư mục đang mở. Không dùng workspace nhiều root.
 
 Tạo và lưu `env/repos.json` theo mẫu dưới đây. Dùng chuỗi cho mọi giá trị môi trường. Thêm `/env/repos.json` vào `.gitignore` trước khi điền thông tin riêng. Nếu Git đã theo dõi tệp, quy tắc ignore sẽ không bảo vệ tệp đó.
 
@@ -15,6 +15,8 @@ Tạo và lưu `env/repos.json` theo mẫu dưới đây. Dùng chuỗi cho mọ
   ]
 }
 ```
+
+Nếu chưa thấy plugin, vào **Settings → Plugins → ⚙ → Plugin Repository…**, nhập `https://raw.githubusercontent.com/luutruongtadev/thegreenroom-ide/main/marketplace/index.json`, chọn **Save** rồi **Rescan Plugins**. Có thể [tải gói đã ký](https://raw.githubusercontent.com/luutruongtadev/thegreenroom-ide/main/marketplace/greenroom.spring-repos-0.1.0.oiplugin) và chọn **Install Plugin from Package File…**. Với artifact cũ `greenroom-plugins.zip`, cần giải nén trước rồi chọn tệp `.oiplugin` bên trong.
 
 1. Vào **Settings → Plugins → Marketplace**, cài **Spring Repositories**. Khi cài từ thư mục, chọn thư mục có `plugin.toml` và `dist/plugin.wasm`. Plugin đọc dự án và ghi một tệp cấu hình sau khi xác nhận.
 2. Chọn **Find Action → Import Spring Repositories**. Kiểm tra danh sách Maven module trước khi xác nhận. Không có service nào tự chạy.
