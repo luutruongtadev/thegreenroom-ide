@@ -704,6 +704,15 @@ export function activate(): () => void {
       if (prev.project?.root && s.project?.root !== prev.project.root) resetUnitTests();
     }),
     registerToolWindow({
+      id: "springBoot",
+      title: "Spring Boot Dashboard",
+      icon: "spring-boot",
+      anchor: "bottom",
+      stripe: "onUse",
+      order: 8,
+      component: lazyComponent(() => import("./SpringDashboard").then((m) => m.SpringDashboard)),
+    }),
+    registerToolWindow({
       id: "run",
       title: "Run",
       icon: "toolwindow-run",
@@ -808,6 +817,22 @@ export function activate(): () => void {
       prepare: prepareMenu,
     }),
     registerActions([
+      {
+        id: "run.springDashboard",
+        title: "Spring Boot Dashboard",
+        category: "Run",
+        icon: "spring-boot",
+        when: "projectOpen",
+        run: async () => (await import("./SpringDashboard")).showSpring("services"),
+      },
+      {
+        id: "run.springApiExplorer",
+        title: "Spring API Explorer",
+        category: "Tools",
+        icon: "file-http",
+        when: "projectOpen",
+        run: async () => (await import("./SpringDashboard")).showSpring("api"),
+      },
       {
         id: "run.updateApplication",
         title: "Update Application",

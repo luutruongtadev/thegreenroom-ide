@@ -7494,5 +7494,22 @@
   "Upgrade Go Dependencies": "Upgrade Go Dependencies",
   "A module path such as example.com/module, optionally with @version, @latest or @none to remove it": "A module path, optionally with @version, @latest or @none to remove it",
   "Enter a module path": "Enter a module path",
-  "A module path has no spaces": "A module path has no spaces"
+  "A module path has no spaces": "A module path has no spaces",
+  "Spring Boot Dashboard": "Spring Boot Dashboard",
+  "Spring API Explorer": "Spring API Explorer",
+  "Add a Spring Boot, Maven spring-boot:run or Gradle bootRun configuration.": "Add a Spring Boot, Maven spring-boot:run or Gradle bootRun configuration.",
+  "Search Spring endpoints": "Search Spring endpoints",
+  "Method, URL, controller or module…": "Method, URL, controller or module…",
+  "No matching endpoints": "No matching endpoints",
+  "No Spring controllers found": "No Spring controllers found",
+  "Go to Controller": "Go to Controller",
+  "Edit Configurations…": "Edit Configurations…",
+  "Show More": "Show More",
+  "Suspended": "Suspended",
+  "Starting": "Starting",
+  "Stopped": "Stopped",
+  "Restart": "Restart",
+  "Services": "Services",
+  "Warning threshold (MiB)": "Warning threshold (MiB)",
+  "Memory warning threshold for {label} (MiB)": "Memory warning threshold for {label} (MiB)"
 }

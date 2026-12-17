@@ -652,7 +652,10 @@ function actuatorActions(config: RunConfig, session: ServiceSession | undefined,
 }
 
 function itemActions(item: ServiceTreeItem): ServiceItemAction[] {
-  const r = resolve(item);
+  return serviceActions(resolve(item));
+}
+
+export function serviceActions(r: Resolved): ServiceItemAction[] {
   const running = r.sessions.filter(liveServiceSession);
   if (!r.config && r.kind) {
     const { kind, folder } = r;

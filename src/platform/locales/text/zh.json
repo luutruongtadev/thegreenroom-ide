@@ -14310,5 +14310,18 @@
   "Upgrade Go Dependencies": "升级 Go 依赖",
   "A module path such as example.com/module, optionally with @version, @latest or @none to remove it": "模块路径（如 example.com/module），可带 @版本、@latest，或用 @none 移除该依赖",
   "Enter a module path": "请输入模块路径",
-  "A module path has no spaces": "模块路径不能包含空格"
+  "A module path has no spaces": "模块路径不能包含空格",
+  "Spring Boot Dashboard": "Spring Boot 仪表盘",
+  "Spring API Explorer": "Spring API 浏览器",
+  "Add a Spring Boot, Maven spring-boot:run or Gradle bootRun configuration.": "添加 Spring Boot、Maven spring-boot:run 或 Gradle bootRun 配置。",
+  "Search Spring endpoints": "搜索 Spring 端点",
+  "Method, URL, controller or module…": "方法、URL、控制器或模块…",
+  "No matching endpoints": "没有匹配的端点",
+  "No Spring controllers found": "未找到 Spring 控制器",
+  "Go to Controller": "转到控制器",
+  "Show More": "显示更多",
+  "Warning threshold (MiB)": "警告阈值 (MiB)",
+  "Memory warning threshold for {label} (MiB)": "{label} 的内存警告阈值 (MiB)",
+  "Copy Test Failure Details": "复制测试失败详情",
+  "Could not copy test failure details": "无法复制测试失败详情"
 }
