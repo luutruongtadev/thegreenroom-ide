@@ -375,6 +375,22 @@ async function setLinked(root: string, poms: string[], linked: boolean) {
   await loadModel();
 }
 
+export async function linkSpringRepos(paths: unknown) {
+  const project = useProject.getState().project;
+  if (!project?.trusted || project.workspace || !Array.isArray(paths) || !paths.length) return;
+  const { link, rejected } = classifyPickedPoms(
+    project.root,
+    paths.map((path) => project.root + "/" + path + "/pom.xml"),
+  );
+  if (
+    rejected.length ||
+    link.length !== paths.length ||
+    link.some((p) => p.startsWith("/") || p.includes(":") || p.startsWith(".."))
+  )
+    throw new Error(tx("Invalid Spring module path"));
+  await setLinked(project.root, link, true);
+}
+
 export async function unlinkProjects(pom: string | null) {
   const { root, model } = useBuild.getState();
   const project = model?.maven?.projects.find((p) => p.pom === pom);

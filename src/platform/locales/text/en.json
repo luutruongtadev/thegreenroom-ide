@@ -7511,5 +7511,9 @@
   "Restart": "Restart",
   "Services": "Services",
   "Warning threshold (MiB)": "Warning threshold (MiB)",
-  "Memory warning threshold for {label} (MiB)": "Memory warning threshold for {label} (MiB)"
+  "Memory warning threshold for {label} (MiB)": "Memory warning threshold for {label} (MiB)",
+  "Invalid Spring module path": "Invalid Spring module path",
+  "Link Spring Maven Projects": "Link Spring Maven Projects",
+  "Load Spring Repository Configurations": "Load Spring Repository Configurations",
+  "Check env/repos.json and import Spring repositories again.": "Check env/repos.json and import Spring repositories again."
 }

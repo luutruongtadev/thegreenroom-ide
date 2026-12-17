@@ -54,7 +54,9 @@ afterEach(() => {
   useRun.setState({ configs: [], sessions: [], loaded: false });
 });
 
-it("targets only the selected service across native, Maven and Gradle configurations", () => {
+it("targets only the selected service across native, Maven and Gradle configurations", ({ onTestFinished }) => {
+  const debug = vi.fn();
+  onTestFinished(registerAction({ id: "run.debugConfig", title: "Debug", run: ({ arg }) => debug(arg) }));
   render(<SpringDashboard />);
   expect(screen.queryByText("other")).toBeNull();
   const row = (name: string) => within(screen.getByRole("group", { name }));
@@ -63,6 +65,8 @@ it("targets only the selected service across native, Maven and Gradle configurat
   expect(startRun).toHaveBeenCalledWith(billing, "billing", undefined, { show: false });
   fireEvent.click(row("accounts").getByText("Stop"));
   expect(stopServiceSessions).toHaveBeenCalledWith([expect.objectContaining({ config: accounts })]);
+  fireEvent.click(row("mail").getByText("Debug"));
+  expect(debug).toHaveBeenCalledWith({ config: mail, show: true });
   fireEvent.click(row("mail").getByText("Start"));
   expect(startRun).toHaveBeenCalledWith(mail, undefined, undefined, { show: false });
 });

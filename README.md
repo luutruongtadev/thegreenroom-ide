@@ -6,6 +6,8 @@ An independent fork of [OpenIDEA](https://github.com/l0ng-ai/openidea/tree/cc2a8
 
 The local IDE is free. The first milestone covers Maven, JUnit, Go modules and Delve. See the [roadmap in Vietnamese](ROADMAP.md) for the benchmark plan and release criteria.
 
+[Greenroom plugin SDK and marketplace](plugins/GREENROOM.md) · [Spring Boot repository importer](plugins/spring-repos/README.md)
+
 ## Development snapshot
 
 Follow the [upstream build instructions](CONTRIBUTING.md) to set up Rust, Tauri and pnpm. Run `pnpm install --frozen-lockfile` and `pnpm tauri dev`. Sample projects live under `fixtures/java-app` and `fixtures/go-app`.

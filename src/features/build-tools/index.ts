@@ -46,6 +46,7 @@ import {
 import {
   ANALYZER_KIND,
   addProjects,
+  linkSpringRepos,
   createRunConfig,
   importModuleFromExistingSources,
   linkedByUser,
@@ -423,6 +424,14 @@ export function activate(): () => void {
         when: "projectOpen",
         keywords: ["import", "module", "existing", "sources", "external", "maven", "pom", "gradle"],
         run: () => importModuleFromExistingSources(),
+      },
+      {
+        id: "maven.linkSpringRepos",
+        title: "Link Spring Maven Projects",
+        category: "Maven",
+        hidden: true,
+        when: "projectOpen && !workspaceOpen",
+        run: ({ arg }) => linkSpringRepos(arg),
       },
       {
         id: "maven.unlinkProjects",

@@ -2,6 +2,7 @@
  * Run configurations, the title bar run widget, the Run tool window (console +
  * test runner) and run/debug/stop actions.
  */
+import { projectSession } from "@/platform/projectSession";
 import { registerEditorContribution } from "@/editor/api";
 import { executeAction, executeActionOrThrow, getAction, registerActions } from "@/platform/actions";
 import { initAndroidModules } from "@/platform/android";
@@ -817,6 +818,28 @@ export function activate(): () => void {
       prepare: prepareMenu,
     }),
     registerActions([
+      {
+        id: "run.importSpringRepos",
+        title: "Load Spring Repository Configurations",
+        category: "Run",
+        hidden: true,
+        when: "projectOpen && !workspaceOpen",
+        run: async () => {
+          const project = useProject.getState().project;
+          if (!project?.trusted || project.workspace) return;
+          const session = projectSession();
+          const { readSpringConfigs } = await import("./springRepos");
+          const configs = await readSpringConfigs(project.root, true);
+          if (session !== projectSession()) return;
+          await executeActionOrThrow(
+            "maven.linkSpringRepos",
+            configs.map((c) => c.module),
+          );
+          if (session !== projectSession()) return;
+          await loadConfigs();
+          if (session === projectSession()) await executeActionOrThrow("run.springDashboard");
+        },
+      },
       {
         id: "run.springDashboard",
         title: "Spring Boot Dashboard",

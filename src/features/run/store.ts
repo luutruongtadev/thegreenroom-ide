@@ -3,6 +3,7 @@
  * (one Run tool window tab each). Output streams through a Channel into a
  * per-session `ConsoleModel`, batched per animation frame.
  */
+import { readSpringConfigs } from "./springRepos";
 import { withMavenRunnerToggles } from "@/platform/buildModel";
 import { withRunTarget } from "@/platform/runTargetSelection";
 import { notifyCwdError, withExpandedCwd } from "./cwdMacros";
@@ -297,7 +298,12 @@ export async function loadConfigs(): Promise<void> {
     return;
   }
   try {
-    const [saved] = await Promise.all([call(commands.runConfigs()), loadRunTemplates()]);
+    const [existing, spring] = await Promise.all([
+      call(commands.runConfigs()),
+      useProject.getState().project?.workspace ? [] : readSpringConfigs(root),
+      loadRunTemplates(),
+    ]);
+    const saved = [...existing, ...spring.filter((c) => !existing.some((e) => e.id === c.id))];
     if (useProject.getState().project?.root !== root) return;
     // Temporary configs survive reloads (and restarts) until saved or evicted; a saved one wins.
     // They are kept without what settings derived: today's toolchains apply to them, as to the others.

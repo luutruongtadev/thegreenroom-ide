@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const ipc = vi.hoisted(() => ({
   runConfigs: vi.fn(),
+  fsReadText: vi.fn(),
   runWithoutDerived: vi.fn(),
   runApplySettings: vi.fn(),
 }));
@@ -77,4 +78,26 @@ it("keeps temporary configurations without settings-derived values and applies t
   expect(loaded.command).toBe("/moved/maven/bin/mvn");
   expect(loaded.args).toEqual(["-s", "/moved/maven/conf/settings.xml", "test"]);
   expect(loaded.env).toEqual({ JAVA_HOME: "/new/jdk" });
+});
+
+it("reloads imported service environments without copying secrets into temporary configurations", async () => {
+  useProject.setState({ project: { root: "/p", trusted: true } as never });
+  const service = { path: "apps/orders", mainClass: "orders.Main" };
+  let token = "initial";
+  ipc.fsReadText.mockImplementation((path: string) => {
+    if (path === "/p/.run/greenroom-spring.json")
+      return ok(JSON.stringify({ format: "greenroom.spring.v1", configurations: [service] }));
+    if (path === "/p/env/repos.json") return ok(JSON.stringify([{ ...service, env: { TOKEN: token } }]));
+    throw new Error("Unexpected path");
+  });
+  ipc.runConfigs.mockImplementation(() => ok([goal]));
+  ipc.runApplySettings.mockImplementation((configs: RunConfig[]) => ok(configs));
+  await loadConfigs();
+  expect(useRun.getState().configs[1]?.env.TOKEN).toBe("initial");
+  token = "rotated";
+  await loadConfigs();
+  expect(useRun.getState().configs).toHaveLength(2);
+  expect(useRun.getState().configs[1]?.env.TOKEN).toBe("rotated");
+  expect(localStorage.getItem(KEY) ?? "").not.toContain("rotated");
+  ipc.fsReadText.mockReset();
 });

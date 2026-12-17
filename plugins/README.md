@@ -1,5 +1,7 @@
 # Writing OpenIDEA plugins
 
+Greenroom contributors should start with [Greenroom plugins](GREENROOM.md). The upstream API reference below retains its original CLI names.
+
 OpenIDEA plugins are sandboxed **WebAssembly components** (wasmtime, component
 model, WASI preview 2). A plugin can register commands (they become IDE actions
 you can search for and bind to keys), read project files, edit the focused

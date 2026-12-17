@@ -19,8 +19,9 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
-/// The default marketplace: the index the release workflow publishes with the app.
-pub const OFFICIAL_INDEX: &str = "https://github.com/l0ng-ai/openidea/releases/latest/download/plugins-index.json";
+/// The default marketplace: reviewed packages in the Greenroom repository.
+pub const OFFICIAL_INDEX: &str =
+    "https://raw.githubusercontent.com/luutruongtadev/thegreenroom-ide/main/marketplace/index.json";
 
 /// The publisher of the official plugins.
 pub const OFFICIAL_PUBLISHER: &str = "openidea";

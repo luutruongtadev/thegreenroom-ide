@@ -1087,3 +1087,15 @@ it("checks the same linked POM when opening the file menu through an alias", asy
   await prepareMenuGroups("projectView", ctx);
   expect(mavenItems(ctx)).toEqual([]);
 });
+
+it("links Spring repositories as independent Maven projects in one update", async () => {
+  useProject.setState({ project: { root: "/p", trusted: true } as ProjectInfo });
+  await act(async () => {
+    await executeAction("maven.linkSpringRepos", ["apps/one", "apps/two"]);
+  });
+  expect(mocks.set).toHaveBeenCalledWith(
+    "project",
+    "languages.java.maven.linkedProjects",
+    '["apps/one/pom.xml","apps/two/pom.xml"]',
+  );
+});

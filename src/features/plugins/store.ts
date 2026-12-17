@@ -1,4 +1,6 @@
 /** Installed plugins, their UI contributions, the selected plugin theme, and the operations on them. */
+import { executeActionOrThrow } from "@/platform/actions";
+import { projectSession } from "@/platform/projectSession";
 import { create } from "zustand";
 import { tx } from "@/platform/i18n";
 import { isErrorKind } from "@/platform/ipc";
@@ -510,7 +512,17 @@ export async function runPluginCommand(
   const title = commandTitle(pluginId, commandId);
   try {
     if (gitAction) return await pluginsBackend().runGitCommand(pluginId, commandId, gitAction, editorContext());
-    return await pluginsBackend().runCommand(pluginId, commandId, arg, editorContext(), paths);
+    const session = projectSession();
+    const result = await pluginsBackend().runCommand(pluginId, commandId, arg, editorContext(), paths);
+    if (
+      pluginId === "greenroom.spring-repos" &&
+      commandId === "import-repos" &&
+      result === "greenroom.spring.v1" &&
+      session === projectSession()
+    ) {
+      await executeActionOrThrow("run.importSpringRepos");
+    }
+    return result;
   } catch (e) {
     await refreshPlugins();
     const status = usePlugins.getState().plugins.find((p) => p.id === pluginId)?.status;

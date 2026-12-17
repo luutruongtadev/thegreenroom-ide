@@ -14323,5 +14323,9 @@
   "Warning threshold (MiB)": "警告阈值 (MiB)",
   "Memory warning threshold for {label} (MiB)": "{label} 的内存警告阈值 (MiB)",
   "Copy Test Failure Details": "复制测试失败详情",
-  "Could not copy test failure details": "无法复制测试失败详情"
+  "Could not copy test failure details": "无法复制测试失败详情",
+  "Invalid Spring module path": "Spring 模块路径无效",
+  "Link Spring Maven Projects": "关联 Spring Maven 项目",
+  "Load Spring Repository Configurations": "加载 Spring 仓库配置",
+  "Check env/repos.json and import Spring repositories again.": "请检查 env/repos.json 并重新导入 Spring 仓库。"
 }

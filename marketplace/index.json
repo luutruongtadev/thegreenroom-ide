@@ -1,0 +1,37 @@
+{
+  "format": 1,
+  "publishers": [
+    {
+      "id": "greenroom",
+      "name": "Greenroom Preview",
+      "keys": [
+        {
+          "key": "IoQQvMfsRPW77Gyrl/wtRKpeFnDHUcG8GQv/zDoBRLQ=",
+          "revoked": false
+        }
+      ]
+    }
+  ],
+  "plugins": [
+    {
+      "id": "greenroom.spring-repos",
+      "name": "Spring Repositories",
+      "version": "0.1.0",
+      "description": "Import local Maven services from env/repos.json into the Greenroom Spring Boot Dashboard.",
+      "authors": [],
+      "publisher": "greenroom",
+      "download": "greenroom.spring-repos-0.1.0.oiplugin",
+      "digest": "9cb0381aff3e74bca6a5a6682501caa5d021bdf67ace30f7fdcf35b4f3aa3d35",
+      "capabilities": ["project.read", "project.write"],
+      "engine": "^1.24",
+      "categories": ["frameworks"],
+      "icon": null,
+      "homepage": null,
+      "notes": null,
+      "downloads": null,
+      "featured": false,
+      "suggest": []
+    }
+  ],
+  "revoked": []
+}

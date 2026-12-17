@@ -1,0 +1,16 @@
+id = "greenroom.spring-repos"
+name = "Spring Repositories"
+version = "0.1.0"
+description = "Import local Maven services from env/repos.json into the Greenroom Spring Boot Dashboard."
+authors = ["Greenroom"]
+categories = ["frameworks"]
+engines.openidea = "^1.24"
+wasm = "dist/plugin.wasm"
+
+[capabilities]
+required = ["project.read", "project.write"]
+
+[[contributes.commands]]
+id = "import-repos"
+title = "Import Spring Repositories"
+category = "Greenroom"

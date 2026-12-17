@@ -104,7 +104,13 @@ function Services() {
                 {status} {web?.httpPort && `:${web.httpPort}${web.httpPath ?? ""}`}
               </span>
               {actions
-                .filter((a) => a.id === "run" || a.id === "stop" || (a.id === "actuator" && !a.disabled))
+                .filter(
+                  (a) =>
+                    a.id === "run" ||
+                    (a.id === "debug" && !live) ||
+                    a.id === "stop" ||
+                    (a.id === "actuator" && !a.disabled),
+                )
                 .map((a) => (
                   <Button
                     key={a.id}
@@ -115,7 +121,9 @@ function Services() {
                       run?.status === "stopping" ||
                       (a.id === "run" && (run?.status === "starting" || debuggerSession?.status === "starting"))
                     }
-                    onClick={() => a.run()}
+                    onClick={() =>
+                      a.id === "debug" ? void executeAction("run.debugConfig", { config, show: true }) : a.run()
+                    }
                   >
                     {a.id === "run" ? (live ? tx("Restart") : tx("Start")) : tx(a.title)}
                   </Button>

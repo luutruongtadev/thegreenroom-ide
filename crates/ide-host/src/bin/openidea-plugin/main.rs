@@ -1,21 +1,21 @@
-//! `openidea-plugin`: scaffolds, builds, checks and links OpenIDEA plugins.
+//! `greenroom-plugin`: scaffolds, builds, checks and links Greenroom plugins.
 //!
 //! ```text
-//! openidea-plugin new <dir> [--template command|theme|icon-theme|language] [--id ID] [--name NAME] [--sdk PATH]
-//! openidea-plugin build [dir] [--debug]   # cargo → dist/plugin.wasm, then `check`
-//! openidea-plugin check [dir|package]     # validate the package as the IDE would install it
-//! openidea-plugin link [dir]              # load the folder in the IDE without installing it
-//! openidea-plugin unlink [dir]
-//! openidea-plugin links                   # list linked folders
-//! openidea-plugin keygen <key-file>       # a publisher's Ed25519 key
-//! openidea-plugin endorse <new-public-key> --key OLD --publisher ID   # vouch for a new key
-//! openidea-plugin pack [dir] [--key F --publisher ID] [--out FILE]   # <id>-<version>.oiplugin
-//! openidea-plugin index <dir> [--publisher ID --name NAME --key F [--previous-key F]]   # marketplace index.json
-//! openidea-plugin merge <index> <other-index> --keep ID               # list another index's publishers
+//! greenroom-plugin new <dir> [--template command|theme|icon-theme|language] [--id ID] [--name NAME] [--sdk PATH]
+//! greenroom-plugin build [dir] [--debug]   # cargo → dist/plugin.wasm, then `check`
+//! greenroom-plugin check [dir|package]     # validate the package as the IDE would install it
+//! greenroom-plugin link [dir]              # load the folder in the IDE without installing it
+//! greenroom-plugin unlink [dir]
+//! greenroom-plugin links                   # list linked folders
+//! greenroom-plugin keygen <key-file>       # a publisher's Ed25519 key
+//! greenroom-plugin endorse <new-public-key> --key OLD --publisher ID   # vouch for a new key
+//! greenroom-plugin pack [dir] [--key F --publisher ID] [--out FILE]   # <id>-<version>.oiplugin
+//! greenroom-plugin index <dir> [--publisher ID --name NAME --key F [--previous-key F]]   # marketplace index.json
+//! greenroom-plugin merge <index> <other-index> --keep ID               # list another index's publishers
 //! ```
 //!
 //! `link` writes `links.json` in the IDE's plugins directory
-//! (`$OPENIDEA_PLUGINS_DIR`, or the app data directory); the IDE picks the
+//! (`$GREENROOM_PLUGINS_DIR`, or the app data directory); the IDE picks the
 //! change up when Settings › Plugins is opened or refreshed. Linked plugins
 //! are re-read from the folder, so `build` + refresh is the edit loop.
 
@@ -31,13 +31,13 @@ use std::process::{Command, ExitCode};
 use std::sync::Arc;
 
 const USAGE: &str = "\
-usage: openidea-plugin <command> [options]
+usage: greenroom-plugin <command> [options]
 
 commands:
   new <dir> [--template T] [--id ID] [--name NAME] [--sdk PATH]
         create a plugin; T = command (default), theme, icon-theme, language. A Rust
-        plugin depends on the SDK of this tool's release (git); --sdk PATH uses a
-        local sdk/rust/openidea-plugin instead
+        plugin depends on the SDK of Greenroom main (git); --sdk PATH uses a
+        local sdk/rust/greenroom-plugin instead
   build [dir] [--debug]   compile a Rust plugin to dist/plugin.wasm and check it
   check [dir|package]     validate the package (folder or .oiplugin) as the IDE would install it
   link [dir]              load the folder in the IDE without installing it
@@ -62,7 +62,7 @@ commands:
                           (a path or URL), their plugins and revocations
 
 environment:
-  OPENIDEA_PLUGINS_DIR    the IDE's plugins directory (default: the app data directory)";
+  GREENROOM_PLUGINS_DIR    the IDE's plugins directory (default: the app data directory)";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -79,7 +79,7 @@ fn main() -> ExitCode {
         Some("index") => cmd_index(&args[1..]),
         Some("merge") => cmd_merge(&args[1..]),
         Some("--version" | "-V") => {
-            println!("openidea-plugin {} (plugin API {})", env!("CARGO_PKG_VERSION"), ide_extension::ENGINE_VERSION);
+            println!("greenroom-plugin {} (plugin API {})", env!("CARGO_PKG_VERSION"), ide_extension::ENGINE_VERSION);
             Ok(())
         }
         Some("help" | "--help" | "-h") | None => {
@@ -158,7 +158,7 @@ fn canonical(dir: &Path) -> Result<PathBuf, String> {
 fn cmd_new(args: &[String]) -> Result<(), String> {
     let a = Args::parse(args, &[], &["template", "id", "name", "sdk"])?;
     let [dir] = a.positional.as_slice() else {
-        return Err("usage: openidea-plugin new <dir> [--template T] [--id ID] [--name NAME]".into());
+        return Err("usage: greenroom-plugin new <dir> [--template T] [--id ID] [--name NAME]".into());
     };
     let dir = PathBuf::from(dir);
     let template = templates::Template::parse(a.value("template").unwrap_or("command"))?;
@@ -202,11 +202,11 @@ fn cmd_new(args: &[String]) -> Result<(), String> {
     println!("next:");
     if template == templates::Template::Command {
         println!("  cargo test --manifest-path {shown}/Cargo.toml   # unit tests against the mock host");
-        println!("  openidea-plugin build {shown}");
+        println!("  greenroom-plugin build {shown}");
     } else {
-        println!("  openidea-plugin check {shown}");
+        println!("  greenroom-plugin check {shown}");
     }
-    println!("  openidea-plugin link {shown}                  # then Settings › Plugins");
+    println!("  greenroom-plugin link {shown}                  # then Settings › Plugins");
     Ok(())
 }
 
@@ -238,26 +238,26 @@ fn title_case(s: &str) -> String {
 
 /// The SDK dependency written into a new plugin's Cargo.toml: by path with `--sdk`, or
 /// when the plugin is inside the source tree this tool was built from; otherwise the
-/// repository at this tool's release tag.
+/// repository on main.
 fn sdk_dependency(explicit: Option<&str>, plugin_dir: &Path) -> Result<String, String> {
     let sdk = match explicit {
         Some(p) => PathBuf::from(p),
         None => match dunce::canonicalize(concat!(env!("CARGO_MANIFEST_DIR"), "/../..")) {
-            Ok(tree) if plugin_dir.starts_with(&tree) => tree.join("sdk/rust/openidea-plugin"),
-            _ => return Ok(format!("{{ git = \"{REPOSITORY}\", tag = \"v{}\" }}", env!("CARGO_PKG_VERSION"))),
+            Ok(tree) if plugin_dir.starts_with(&tree) => tree.join("sdk/rust/greenroom-plugin"),
+            _ => return Ok(format!("{{ git = \"{REPOSITORY}\", branch = \"main\" }}")),
         },
     };
     let sdk = dunce::canonicalize(&sdk).map_err(|_| {
-        format!("the plugin SDK was not found at {}; pass --sdk <path to sdk/rust/openidea-plugin>", sdk.display())
+        format!("the plugin SDK was not found at {}; pass --sdk <path to sdk/rust/greenroom-plugin>", sdk.display())
     })?;
     if !sdk.join("Cargo.toml").is_file() {
-        return Err(format!("{} is not the openidea-plugin SDK (no Cargo.toml)", sdk.display()));
+        return Err(format!("{} is not the greenroom-plugin SDK (no Cargo.toml)", sdk.display()));
     }
     let path = relative(plugin_dir, &sdk).unwrap_or(sdk);
     Ok(format!("{{ path = \"{}\" }}", path.to_string_lossy().replace('\\', "/")))
 }
 
-const REPOSITORY: &str = "https://github.com/l0ng-ai/openidea";
+const REPOSITORY: &str = "https://github.com/luutruongtadev/thegreenroom-ide";
 
 /// `to` relative to `from` when they share a root (keeps packages in a repo movable).
 fn relative(from: &Path, to: &Path) -> Option<PathBuf> {
@@ -425,12 +425,12 @@ fn human_size(bytes: u64) -> String {
 // ---------------------------------------------------------------- link
 
 fn plugins_dir() -> Result<PathBuf, String> {
-    if let Some(dir) = std::env::var_os("OPENIDEA_PLUGINS_DIR") {
+    if let Some(dir) = std::env::var_os("GREENROOM_PLUGINS_DIR") {
         return Ok(PathBuf::from(dir));
     }
-    ide_host::data_dirs::data_dir("ai.l0ng.openidea")
+    ide_host::data_dirs::data_dir("io.github.luutruongtadev.thegreenroom")
         .map(|d| d.join("plugins"))
-        .map_err(|error| format!("{error}; set OPENIDEA_PLUGINS_DIR"))
+        .map_err(|error| format!("{error}; set GREENROOM_PLUGINS_DIR"))
 }
 
 #[derive(Default, serde::Serialize, serde::Deserialize)]
@@ -457,7 +457,7 @@ fn link(dir: &Path, add: bool) -> Result<(), String> {
         if let Some(wasm) = &m.wasm
             && !dir.join(wasm).is_file()
         {
-            println!("note: {} does not exist yet; run `openidea-plugin build` first", wasm.display());
+            println!("note: {} does not exist yet; run `greenroom-plugin build` first", wasm.display());
         }
         if links.paths.contains(&dir) {
             println!("{} is already linked", dir.display());
@@ -509,7 +509,7 @@ fn read_key(path: &str) -> Result<PublisherKey, String> {
 
 fn cmd_keygen(args: &[String]) -> Result<(), String> {
     let a = Args::parse(args, &[], &[])?;
-    let [file] = a.positional.as_slice() else { return Err("usage: openidea-plugin keygen <key-file>".into()) };
+    let [file] = a.positional.as_slice() else { return Err("usage: greenroom-plugin keygen <key-file>".into()) };
     if Path::new(file).exists() {
         return Err(format!("{file} exists; not overwriting a key"));
     }
@@ -530,7 +530,7 @@ fn cmd_keygen(args: &[String]) -> Result<(), String> {
 
 fn cmd_endorse(args: &[String]) -> Result<(), String> {
     let a = Args::parse(args, &[], &["key", "publisher"])?;
-    let usage = "usage: openidea-plugin endorse <new-public-key> --key <earlier-key-file> --publisher ID";
+    let usage = "usage: greenroom-plugin endorse <new-public-key> --key <earlier-key-file> --publisher ID";
     let ([new], Some(key), Some(publisher)) = (a.positional.as_slice(), a.value("key"), a.value("publisher")) else {
         return Err(usage.into());
     };
@@ -544,7 +544,7 @@ fn cmd_endorse(args: &[String]) -> Result<(), String> {
 
 /// A fresh scratch directory, removed when dropped.
 fn scratch_dir(what: &str) -> Result<tempfile::TempDir, String> {
-    tempfile::Builder::new().prefix(&format!("openidea-plugin-{what}-")).tempdir().map_err(|e| e.to_string())
+    tempfile::Builder::new().prefix(&format!("greenroom-plugin-{what}-")).tempdir().map_err(|e| e.to_string())
 }
 
 /// A scratch host to list a package's files as the IDE would.
@@ -731,13 +731,13 @@ fn register_key(
     Ok(publishers)
 }
 
-/// The index in `text` (read from `file`), unless a newer `openidea-plugin` wrote it (rewriting it
+/// The index in `text` (read from `file`), unless a newer `greenroom-plugin` wrote it (rewriting it
 /// would drop what this one can't read). Says which entries it does not keep: no IDE offers them.
 fn parse_index(text: &str, file: &str) -> Result<Index, String> {
     let (index, dropped) = Index::parse_dropping(text)?;
     if index.is_newer() {
         return Err(format!(
-            "{file}: index format {} is newer than this tool writes; update openidea-plugin",
+            "{file}: index format {} is newer than this tool writes; update greenroom-plugin",
             index.format
         ));
     }
@@ -753,7 +753,7 @@ fn parse_index(text: &str, file: &str) -> Result<Index, String> {
 fn cmd_merge(args: &[String]) -> Result<(), String> {
     let a = Args::parse(args, &[], &["keep", "out"])?;
     let [base, other] = a.positional.as_slice() else {
-        return Err("usage: openidea-plugin merge <index> <other-index> --keep ID [--out FILE]".into());
+        return Err("usage: greenroom-plugin merge <index> <other-index> --keep ID [--out FILE]".into());
     };
     let keep = a.value("keep").ok_or("--keep is required")?;
     let out = a.value("out").unwrap_or(base);
@@ -829,19 +829,19 @@ mod tests {
         let tree = dunce::canonicalize(concat!(env!("CARGO_MANIFEST_DIR"), "/../..")).unwrap();
         assert_eq!(
             sdk_dependency(None, &tree.join("plugins/my/new")).unwrap(),
-            "{ path = \"../../../sdk/rust/openidea-plugin\" }"
+            "{ path = \"../../../sdk/rust/greenroom-plugin\" }"
         );
         let outside = dunce::canonicalize(std::env::temp_dir()).unwrap().join("my-plugin");
         assert_eq!(
             sdk_dependency(None, &outside).unwrap(),
-            format!("{{ git = \"https://github.com/l0ng-ai/openidea\", tag = \"v{}\" }}", env!("CARGO_PKG_VERSION"))
+            format!("{{ git = \"https://github.com/luutruongtadev/thegreenroom-ide\", branch = \"main\" }}")
         );
-        let sdk = tree.join("sdk/rust/openidea-plugin");
+        let sdk = tree.join("sdk/rust/greenroom-plugin");
         assert!(sdk_dependency(Some(sdk.to_str().unwrap()), &outside).unwrap().starts_with("{ path = "));
         assert!(
             sdk_dependency(Some(tree.join("wit").to_str().unwrap()), &outside)
                 .unwrap_err()
-                .contains("not the openidea-plugin SDK")
+                .contains("not the greenroom-plugin SDK")
         );
     }
 
@@ -1220,12 +1220,12 @@ command = "acme-tool"
     /// `cargo test` of a new Rust plugin (its own tests against the mock host) with this SDK.
     #[test]
     fn the_command_template_builds_against_the_sdk() {
-        let dir = std::env::temp_dir().join(format!("openidea-plugin-template-build-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("greenroom-plugin-template-build-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let dir = dunce::canonicalize(&dir).unwrap();
         let plugin = dir.join("plugin");
-        let sdk = concat!(env!("CARGO_MANIFEST_DIR"), "/../../sdk/rust/openidea-plugin");
+        let sdk = concat!(env!("CARGO_MANIFEST_DIR"), "/../../sdk/rust/greenroom-plugin");
         let sdk = sdk_dependency(Some(sdk), &plugin).unwrap();
         let vars = templates::Vars { id: "acme.sample", name: "Sample", sdk: Some(&sdk) };
         for (rel, content) in templates::render(templates::Template::Command, &vars) {
@@ -1256,7 +1256,7 @@ command = "acme-tool"
     fn every_template_is_a_valid_package() {
         for t in templates::Template::ALL {
             let dir =
-                std::env::temp_dir().join(format!("openidea-plugin-template-{}-{}", t.label(), std::process::id()));
+                std::env::temp_dir().join(format!("greenroom-plugin-template-{}-{}", t.label(), std::process::id()));
             let _ = std::fs::remove_dir_all(&dir);
             let vars = templates::Vars { id: "acme.sample", name: "Sample", sdk: Some("{ path = \"../sdk\" }") };
             for (rel, content) in templates::render(t, &vars) {

@@ -1,0 +1,16 @@
+[package]
+name = "greenroom-spring-repos"
+edition = "2024"
+version = "0.1.0"
+license = "Apache-2.0"
+[workspace]
+[lib]
+crate-type = ["cdylib", "rlib"]
+[dependencies]
+greenroom-plugin = { path = "../../sdk/rust/greenroom-plugin" }
+serde_json = "1"
+regex-lite = "0.1"
+[profile.release]
+opt-level = "s"
+strip = true
+lto = true
