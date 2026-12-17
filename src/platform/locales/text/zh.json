@@ -14327,5 +14327,9 @@
   "Invalid Spring module path": "Spring 模块路径无效",
   "Link Spring Maven Projects": "关联 Spring Maven 项目",
   "Load Spring Repository Configurations": "加载 Spring 仓库配置",
-  "Check env/repos.json and import Spring repositories again.": "请检查 env/repos.json 并重新导入 Spring 仓库。"
+  "Check env/repos.json and import Spring repositories again.": "请检查 env/repos.json 并重新导入 Spring 仓库。",
+  "Import Spring Repositories": "导入 Spring 仓库",
+  "Install Spring Repositories…": "安装 Spring 仓库插件…",
+  "Edit env.json": "编辑 env.json",
+  "Check env/env.json. Use named environments and string values.": "请检查 env/env.json。请为环境命名并使用字符串值。"
 }

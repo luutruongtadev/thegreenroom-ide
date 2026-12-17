@@ -110,3 +110,37 @@ it("filters Spring mappings, opens the exact source and delegates request editin
   expect(screen.getByText("No Spring controllers found")).toBeTruthy();
   fireEvent.click(screen.getByText("Services"));
 });
+
+it("imports from the dashboard and routes Run and Debug to the selected environment", ({ onTestFinished }) => {
+  const imported = vi.fn();
+  const debug = vi.fn();
+  onTestFinished(registerAction({ id: "plugin.greenroom.spring-repos.import-repos", title: "Import", run: imported }));
+  onTestFinished(registerAction({ id: "run.debugConfig", title: "Debug", run: ({ arg }) => debug(arg) }));
+  useProject.setState({ project: { ...useProject.getState().project!, trusted: true } });
+  const local = {
+    ...accounts,
+    id: "greenroom:spring:orders:environment:local",
+    name: "Orders [local]",
+    env: { SPRING_PROFILES_ACTIVE: "local" },
+  };
+  const staging = {
+    ...local,
+    id: "greenroom:spring:orders:environment:staging",
+    name: "Orders [staging]",
+    env: { SPRING_PROFILES_ACTIVE: "staging" },
+  };
+  useRun.setState({ configs: [local, staging], sessions: [] });
+  render(<SpringDashboard />);
+  fireEvent.click(screen.getByRole("button", { name: "Import Spring Repositories" }));
+  expect(imported).toHaveBeenCalledOnce();
+  expect(screen.getByText(local.name)).toBeTruthy();
+  expect(screen.queryByText(staging.name)).toBeNull();
+  fireEvent.click(screen.getByLabelText("Environment"));
+  fireEvent.click(screen.getByRole("option", { name: "staging" }));
+  expect(screen.queryByText(local.name)).toBeNull();
+  const row = within(screen.getByRole("group", { name: staging.name }));
+  fireEvent.click(row.getByText("Start"));
+  expect(startRun).toHaveBeenLastCalledWith(staging, undefined, undefined, { show: false });
+  fireEvent.click(row.getByText("Debug"));
+  expect(debug).toHaveBeenCalledWith({ config: staging, show: true });
+});

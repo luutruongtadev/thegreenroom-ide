@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 const ipc = vi.hoisted(() => ({
   runConfigs: vi.fn(),
   fsReadText: vi.fn(),
+  fsCreateFileBytes: vi.fn(),
   runWithoutDerived: vi.fn(),
   runApplySettings: vi.fn(),
 }));
@@ -14,6 +15,7 @@ vi.mock("@/platform/ipc", async (importOriginal) => ({
 
 import type { RunConfig } from "@/platform/ipc";
 import { useProject } from "@/platform/project";
+import { ensureSpringEnvFile } from "./springRepos";
 import { adoptTemporary, loadConfigs, resetRuns, useRun } from "./store";
 
 const KEY = "openidea.run.temporary.v2:/p";
@@ -88,6 +90,8 @@ it("reloads imported service environments without copying secrets into temporary
     if (path === "/p/.run/greenroom-spring.json")
       return ok(JSON.stringify({ format: "greenroom.spring.v1", configurations: [service] }));
     if (path === "/p/env/repos.json") return ok(JSON.stringify([{ ...service, env: { TOKEN: token } }]));
+    if (path === "/p/env/env.json")
+      return Promise.resolve({ status: "error", error: { kind: "notFound", message: "No env.json" } });
     throw new Error("Unexpected path");
   });
   ipc.runConfigs.mockImplementation(() => ok([goal]));
@@ -100,4 +104,23 @@ it("reloads imported service environments without copying secrets into temporary
   expect(useRun.getState().configs[1]?.env.TOKEN).toBe("rotated");
   expect(localStorage.getItem(KEY) ?? "").not.toContain("rotated");
   ipc.fsReadText.mockReset();
+});
+
+it("creates the environment template exclusively and leaves an existing file intact", async () => {
+  ipc.fsCreateFileBytes.mockResolvedValueOnce({ status: "ok", data: null });
+  await expect(ensureSpringEnvFile("/p")).resolves.toBe("/p/env/env.json");
+  const [path, bytes] = ipc.fsCreateFileBytes.mock.calls[0]!;
+  expect(path).toBe("/p/env/env.json");
+  expect(JSON.parse(atob(bytes))).toEqual({ env: {}, environments: { local: {}, staging: {}, production: {} } });
+
+  ipc.fsCreateFileBytes.mockResolvedValueOnce({
+    status: "error",
+    error: { kind: "alreadyExists", message: "File exists" },
+  });
+  await expect(ensureSpringEnvFile("/p")).resolves.toBe(path);
+  ipc.fsCreateFileBytes.mockResolvedValueOnce({
+    status: "error",
+    error: { kind: "permissionDenied", message: "Permission denied" },
+  });
+  await expect(ensureSpringEnvFile("/p")).rejects.toMatchObject({ kind: "permissionDenied" });
 });

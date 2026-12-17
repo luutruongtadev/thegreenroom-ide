@@ -7515,5 +7515,9 @@
   "Invalid Spring module path": "Invalid Spring module path",
   "Link Spring Maven Projects": "Link Spring Maven Projects",
   "Load Spring Repository Configurations": "Load Spring Repository Configurations",
-  "Check env/repos.json and import Spring repositories again.": "Check env/repos.json and import Spring repositories again."
+  "Check env/repos.json and import Spring repositories again.": "Check env/repos.json and import Spring repositories again.",
+  "Import Spring Repositories": "Import Spring Repositories",
+  "Install Spring Repositories…": "Install Spring Repositories…",
+  "Edit env.json": "Edit env.json",
+  "Check env/env.json. Use named environments and string values.": "Check env/env.json. Use named environments and string values."
 }

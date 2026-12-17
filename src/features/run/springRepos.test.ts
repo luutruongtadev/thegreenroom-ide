@@ -37,3 +37,25 @@ it("rejects stale manifests, invalid variables, traversal and duplicates", () =>
     expect(() => springConfigs(manifest, [bad, other])).toThrow(/repos.json/);
   }
 });
+
+it("keeps environments isolated and applies overrides from workspace through service", () => {
+  const source = { env: { SHARED: "base", PORT: "80" }, repos: [entry, { ...other, env: { PORT: "81" } }] };
+  const profiles = {
+    env: { SHARED: "workspace" },
+    environments: {
+      local: { env: { PORT: "8080" }, repos: { [entry.path]: { PORT: "9090" } } },
+      staging: { env: { SPRING_PROFILES_ACTIVE: "staging" } },
+    },
+  };
+  const configs = springConfigs(manifest, source, profiles);
+  expect(new Set(configs.map((c) => c.id)).size).toBe(4);
+  expect(configs.map((c) => c.env)).toEqual([
+    { SHARED: "workspace", PORT: "9090" },
+    { SHARED: "workspace", PORT: "80", SPRING_PROFILES_ACTIVE: "staging" },
+    { SHARED: "workspace", PORT: "8080" },
+    { SHARED: "workspace", PORT: "81", SPRING_PROFILES_ACTIVE: "staging" },
+  ]);
+  expect(() => springConfigs(manifest, source, { environments: { local: { repos: { typo: {} } } } })).toThrow(
+    /env\/env.json/,
+  );
+});

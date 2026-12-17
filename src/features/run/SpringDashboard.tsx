@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { create } from "zustand";
-import { executeAction } from "@/platform/actions";
+import { executeAction, useActions } from "@/platform/actions";
 import { useTx } from "@/platform/i18n";
 import { useProject } from "@/platform/project";
-import { Button, SearchField, Tabs } from "@/ui";
+import { Button, SearchField, Select, Tabs } from "@/ui";
 import {
   editorService,
   onEndpointsChanged,
@@ -16,6 +16,7 @@ import { serviceSessions, liveServiceSession, serviceDebugger, currentServiceSes
 import { serviceActions } from "./services";
 import { isSpringBootRun } from "./springActuator";
 import { loadConfigs, useRun } from "./store";
+import { SPRING_IMPORT_ACTION, springEnvironment } from "./springRepos";
 import styles from "./SpringDashboard.module.css";
 
 type Page = "services" | "api";
@@ -49,6 +50,9 @@ export function SpringDashboard() {
 
 function Services() {
   const tx = useTx();
+  const canConfigure = useProject((s) => s.project?.trusted === true && !s.project.workspace);
+  const pluginAvailable = useActions((s) => s.actions.has(SPRING_IMPORT_ACTION));
+  const [selected, setSelected] = useState<string | null>(null);
   const configs = useRun((s) => s.configs);
   const loaded = useRun((s) => s.loaded);
   const runs = useRun((s) => s.sessions);
@@ -58,9 +62,39 @@ function Services() {
   }, [loaded, configs.length]);
   const sessions = useMemo(() => currentServiceSessions(serviceSessions(runs, debug)), [runs, debug]);
   const apps = configs.filter(isSpringBootRun);
+  const environments = [...new Set(apps.flatMap((config) => springEnvironment(config.id) ?? []))];
+  const active = selected && environments.includes(selected) ? selected : (environments[0] ?? null);
+  const visibleApps = apps.filter((config) => {
+    const environment = springEnvironment(config.id);
+    return environment === undefined || environment === active;
+  });
   return (
     <>
+      {canConfigure && (
+        <div className={styles.bar}>
+          <Button
+            size="small"
+            onClick={() => void executeAction(pluginAvailable ? SPRING_IMPORT_ACTION : "plugins.settings")}
+          >
+            {pluginAvailable ? tx("Import Spring Repositories") : tx("Install Spring Repositories…")}
+          </Button>
+          <Button size="small" onClick={() => void executeAction("run.editSpringEnvironment")}>
+            {tx("Edit env.json")}
+          </Button>
+          <Button size="small" icon="refresh" onClick={() => void executeAction("run.reloadConfigs")}>
+            {tx("Reload Run Configurations")}
+          </Button>
+        </div>
+      )}
       <div className={styles.bar}>
+        {active && (
+          <Select
+            aria-label={tx("Environment")}
+            value={active}
+            options={environments.map((name) => ({ value: name, label: name, verbatim: true }))}
+            onChange={setSelected}
+          />
+        )}
         <Button size="small" onClick={() => void executeAction("run.editConfigs")}>
           {tx("Edit Configurations…")}
         </Button>
@@ -71,7 +105,7 @@ function Services() {
         )}
       </div>
       <div className={styles.list}>
-        {apps.map((config) => {
+        {visibleApps.map((config) => {
           const session = sessions.get(config.id);
           const live = !!session && liveServiceSession(session);
           const run = session?.run;

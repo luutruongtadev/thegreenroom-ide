@@ -16,6 +16,7 @@ import { isSameOrInside } from "@/platform/paths";
 import { agentRunSettings, onWorkflowSettingsChange } from "@/platform/workflowSettings";
 import { showContextMenu, lazyComponent, lazyWhen, type MenuItem } from "@/ui";
 import {
+  editorService,
   SERVICES_WINDOW,
   maybeServicesActionService,
   menuGroupItems,
@@ -708,8 +709,8 @@ export function activate(): () => void {
       id: "springBoot",
       title: "Spring Boot Dashboard",
       icon: "spring-boot",
-      anchor: "bottom",
-      stripe: "onUse",
+      anchor: "right",
+      stripe: "shown",
       order: 8,
       component: lazyComponent(() => import("./SpringDashboard").then((m) => m.SpringDashboard)),
     }),
@@ -828,16 +829,32 @@ export function activate(): () => void {
           const project = useProject.getState().project;
           if (!project?.trusted || project.workspace) return;
           const session = projectSession();
-          const { readSpringConfigs } = await import("./springRepos");
+          const { ensureSpringEnvFile, readSpringConfigs } = await import("./springRepos");
+          if (session !== projectSession()) return;
+          await ensureSpringEnvFile(project.root);
+          if (session !== projectSession()) return;
           const configs = await readSpringConfigs(project.root, true);
           if (session !== projectSession()) return;
-          await executeActionOrThrow(
-            "maven.linkSpringRepos",
-            configs.map((c) => c.module),
-          );
+          await executeActionOrThrow("maven.linkSpringRepos", [...new Set(configs.map((c) => c.module))]);
           if (session !== projectSession()) return;
           await loadConfigs();
           if (session === projectSession()) await executeActionOrThrow("run.springDashboard");
+        },
+      },
+      {
+        id: "run.editSpringEnvironment",
+        title: "Edit env.json",
+        category: "Run",
+        when: "projectOpen && !workspaceOpen",
+        enabled: () => useProject.getState().project?.trusted === true,
+        run: async () => {
+          const project = useProject.getState().project;
+          if (!project?.trusted || project.workspace) return;
+          const session = projectSession();
+          const { ensureSpringEnvFile } = await import("./springRepos");
+          if (session !== projectSession()) return;
+          const path = await ensureSpringEnvFile(project.root);
+          if (session === projectSession()) await editorService().openFile(path, { focus: true });
         },
       },
       {
