@@ -1,0 +1,76 @@
+name: Publish Windows preview
+on:
+  workflow_dispatch:
+    inputs:
+      source_run:
+        description: Successful Desktop build run ID from a commit merged into main
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      GH_REPO: ${{ github.repository }}
+      GH_TOKEN: ${{ github.token }}
+      SOURCE_RUN: ${{ inputs.source_run }}
+    steps:
+      - name: Verify build and download Windows artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE_RUN" =~ ^[0-9]+$ ]]
+          run=$(gh api "repos/$GH_REPO/actions/runs/$SOURCE_RUN")
+          sha=$(jq -er --arg repo "$GH_REPO" '
+            select(.conclusion == "success" and .event == "workflow_dispatch"
+              and .path == ".github/workflows/desktop-build.yml"
+              and .head_repository.full_name == $repo)
+            | .head_sha | select(test("^[0-9a-f]{40}$"))' <<<"$run")
+          gh api "repos/$GH_REPO/compare/$sha...$GITHUB_SHA" --jq .merge_base_commit.sha | grep -Fx "$sha"
+          echo "BUILD_SHA=$sha" >> "$GITHUB_ENV"
+          gh run download "$SOURCE_RUN" -n greenroom-x86_64-pc-windows-msvc -D bundle
+
+      - name: Check per-user setup and portable archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s globstar nullglob
+          setups=(bundle/**/*.exe)
+          zips=(bundle/**/Greenroom_windows_x64_portable.zip)
+          [[ ${#setups[@]} == 1 && ${#zips[@]} == 1 ]]
+          mkdir preview
+          cp "${setups[0]}" preview/Greenroom_windows_x64_setup.exe
+          cp "${zips[0]}" preview/
+          cd preview
+          python3 - <<'PY'
+          import re
+          import zipfile
+          from pathlib import Path
+
+          setup = Path("Greenroom_windows_x64_setup.exe").read_bytes()
+          if not setup.startswith(b"MZ") or not re.search(
+              rb"""<requestedExecutionLevel\s+level=["']asInvoker["']""", setup
+          ):
+              raise SystemExit("Expected an asInvoker installer")
+          with zipfile.ZipFile("Greenroom_windows_x64_portable.zip") as archive:
+              if set(archive.namelist()) - {"greenroom.exe", "WebView2Loader.dll"} or archive.testzip():
+                  raise SystemExit("Unexpected or damaged portable archive")
+              with archive.open("greenroom.exe") as app:
+                  if app.read(2) != b"MZ":
+                      raise SystemExit("Missing Windows executable")
+          PY
+          sha256sum -- *.exe *.zip > SHA256SUMS.txt
+
+      - name: Publish Windows x64 preview
+        working-directory: preview
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release create "windows-preview-${BUILD_SHA:0:7}" *.exe *.zip SHA256SUMS.txt \
+            --target "$BUILD_SHA" --prerelease --title "Greenroom Windows x64 preview (${BUILD_SHA:0:7})" \
+            --notes "Unsigned Windows x64 preview from $BUILD_SHA (Desktop build $SOURCE_RUN). Run setup for a per-user installation or extract the portable ZIP into a writable folder and launch greenroom.exe. Requires WebView2 Runtime. If a machine-wide MSI is already installed, use the portable ZIP to avoid uninstalling it."
