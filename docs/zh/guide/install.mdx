@@ -35,8 +35,8 @@ description: "在 macOS、Windows 或 Linux 上下载并安装 OpenIDEA，以及
 
 | 安装包     | 文件                                          | 说明                                                                 |
 | ---------- | --------------------------------------------- | -------------------------------------------------------------------- |
-| 安装程序   | `OpenIDEA_<version>_x64-setup.exe`            | 可以只为当前用户安装，也可以为所有用户安装。                         |
-| MSI        | `OpenIDEA_<version>_x64_en-US.msi`            | 适合统一管理或脚本化安装。                                           |
+| 安装程序   | `OpenIDEA_<version>_x64-setup.exe`            | 为当前用户安装到 `%LOCALAPPDATA%`，无需管理员权限。                  |
+| MSI        | `OpenIDEA_<version>_x64_en-US.msi`            | 适合统一管理或脚本化安装，为所有用户安装，需要管理员权限。           |
 | 便携版 zip | `OpenIDEA_<version>_windows_x64_portable.zip` | 无需安装：解压后运行 `openidea.exe`。同目录附带 `.sha256` 校验文件。 |
 
 OpenIDEA 依赖 Microsoft Edge WebView2 运行时，Windows 10 和 11 已自带。如果缺失，安装程序会自动安装。
